@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
@@ -5,7 +6,6 @@ const YTMusic = require("ytmusic-api");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const AUDIUS = "https://api.audius.co/v1";
 const publicDir = path.join(__dirname, "public");
 
 app.disable("x-powered-by");
@@ -14,74 +14,100 @@ app.use(express.json({ limit: "32kb" }));
 app.use(express.static(publicDir));
 
 const music = new YTMusic();
+
 let musicReady = false;
 let musicInitPromise = null;
 
 async function initMusic() {
   if (musicReady) return true;
+
   if (!musicInitPromise) {
-    musicInitPromise = music.initialize()
-      .then(() => { musicReady = true; return true; })
-      .catch((err) => { musicInitPromise = null; throw err; });
+    musicInitPromise = music.initialize({
+      GL: "MY",
+      HL: "en",
+      cache: {
+        ttl: 5 * 60 * 1000,
+        size: 100
+      }
+    })
+    .then(() => {
+      musicReady = true;
+      return true;
+    })
+    .catch((error) => {
+      musicInitPromise = null;
+      throw error;
+    });
   }
+
   return musicInitPromise;
 }
 
-async function audius(pathname) {
-  const response = await fetch(`${AUDIUS}${pathname}`, {
-    headers: { Accept: "application/json", "User-Agent": "ZYROX-MUSIC/2.0" },
-    signal: AbortSignal.timeout(12000)
-  });
-  if (!response.ok) throw new Error(`Audius request failed (${response.status})`);
-  return response.json();
-}
+// Helpers
 
 function unique(items, key) {
   const seen = new Set();
+
   return (items || []).filter((item) => {
     const value = key(item);
+
     if (!value || seen.has(value)) return false;
+
     seen.add(value);
     return true;
   });
 }
 
-function trackFromAudius(track) {
-  const artwork = track.artwork || {};
-  const image = artwork["1000x1000"] || artwork["480x480"] || artwork["150x150"] || "";
+function thumbnail(item) {
+  const images = item?.thumbnails || item?.thumbnail || [];
+
+  if (typeof images === "string") return images;
+
+  if (!Array.isArray(images)) return images?.url || "";
+
+  return images.at(-1)?.url || images[0]?.url || "";
+}
+
+function artistName(item) {
+  if (item?.artist?.name) return item.artist.name;
+
+  if (Array.isArray(item?.artists)) {
+    return item.artists.map((artist) => artist.name).filter(Boolean).join(", ");
+  }
+
+  return "Unknown artist";
+}
+
+function normalizeSong(song) {
+  const videoId = song.videoId || song.id || "";
+
   return {
-    id: String(track.id),
-    provider: "audius",
-    title: track.title || "Untitled track",
-    artist: track.user?.name || "Unknown artist",
-    duration: Number(track.duration) || 0,
-    artwork: image,
-    genre: track.genre || "",
-    streamUrl: `${AUDIUS}/tracks/${encodeURIComponent(track.id)}/stream`,
-    permalink: track.permalink || "",
-    downloadable: Boolean(track.downloadable)
+    id: String(videoId),
+    videoId: String(videoId),
+    provider: "youtube-music",
+    title: song.name || song.title || "Untitled track",
+    artist: artistName(song),
+    album: song.album?.name || "",
+    albumId: song.album?.albumId || "",
+    duration: song.duration || 0,
+    artwork: thumbnail(song),
+    year: song.year || "",
+    explicit: Boolean(song.explicit),
+    streamUrl: null,
+    permalink: videoId
+      ? `https://music.youtube.com/watch?v=${encodeURIComponent(videoId)}`
+      : ""
   };
-}
-
-async function trending(limit = 20) {
-  const data = await audius(`/tracks/trending?limit=${limit}`);
-  return unique((data.data || []).map(trackFromAudius), t => t.id);
-}
-
-async function searchAudius(query, limit = 20, offset = 0) {
-  const params = new URLSearchParams({
-    query, limit: String(limit), offset: String(offset)
-  });
-  const data = await audius(`/tracks/search?${params}`);
-  return unique((data.data || []).map(trackFromAudius), t => t.id);
 }
 
 function normalizeAlbum(album) {
   return {
-    id: album.albumId || "",
+    id: album.albumId || album.id || "",
     title: album.name || album.title || "Untitled album",
-    artist: album.artist?.name || album.artists?.map(a => a.name).join(", ") || "Unknown artist",
-    artwork: album.thumbnails?.at(-1)?.url || album.thumbnails?.[0]?.url || ""
+    artist: artistName(album),
+    artwork: thumbnail(album),
+    year: album.year || "",
+    type: album.type || "Album"
   };
 }
 
@@ -89,125 +115,317 @@ function normalizeArtist(artist) {
   return {
     id: artist.artistId || artist.browseId || "",
     name: artist.name || "Unknown artist",
-    artwork: artist.thumbnails?.at(-1)?.url || artist.thumbnails?.[0]?.url || ""
+    artwork: thumbnail(artist)
   };
 }
 
+async function searchSongs(query, limit = 20) {
+  await initMusic();
+
+  const results = await music.searchSongs(query, { limit });
+
+  return unique(
+    (results || []).map(normalizeSong),
+    (song) => song.id
+  );
+}
+
+// Status
+
 app.get("/api/status", async (_req, res) => {
-  let ytmusic = false;
-  try { await initMusic(); ytmusic = true; } catch {}
-  res.json({
-    status: "online",
-    service: "ZYROX MUSIC API",
-    catalog: "Audius",
-    metadata: ytmusic ? "ready" : "degraded",
-    timestamp: new Date().toISOString()
-  });
-});
-
-app.get("/api/discover", async (_req, res) => {
-  const sections = await Promise.allSettled([
-    trending(18),
-    searchAudius("pop hits", 16),
-    searchAudius("electronic chill", 16),
-    searchAudius("hip hop rap", 16)
-  ]);
-  const values = sections.map(s => s.status === "fulfilled" ? s.value : []);
-  let albums = [], artists = [];
   try {
     await initMusic();
-    const [a, b] = await Promise.all([
-      music.searchAlbums("popular albums"),
-      music.searchArtists("popular artists")
-    ]);
-    albums = unique((a || []).map(normalizeAlbum), x => x.id).slice(0, 12);
-    artists = unique((b || []).map(normalizeArtist), x => x.id || x.name).slice(0, 12);
-  } catch {}
-  res.json({
-    trending: values[0],
-    popular: values[1],
-    chill: values[2],
-    hiphop: values[3],
-    albums,
-    artists
-  });
-});
 
-app.get("/api/suggestions", async (req, res) => {
-  const q = String(req.query.q || "").trim().slice(0, 120);
-  if (!q) return res.json({ suggestions: [] });
-  try {
-    await initMusic();
-    const result = await music.getSearchSuggestions(q);
-    res.json({ suggestions: unique(Array.isArray(result) ? result : [], x => String(x)).slice(0, 8) });
+    res.json({
+      status: "online",
+      service: "ZYROX MUSIC API",
+      catalog: "YouTube Music",
+      metadata: "ready",
+      playback: "external-source-required",
+      region: "MY",
+      timestamp: new Date().toISOString()
+    });
   } catch {
-    res.json({ suggestions: [q] });
+    res.status(503).json({
+      status: "degraded",
+      service: "ZYROX MUSIC API",
+      catalog: "YouTube Music",
+      metadata: "unavailable",
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
+// Discover
+
+app.get("/api/discover", async (_req, res) => {
+  try {
+    const sections = await Promise.allSettled([
+      searchSongs("Top songs Malaysia", 18),
+      searchSongs("Popular hits 2026", 16),
+      searchSongs("Chill music", 16),
+      searchSongs("Hip hop rap hits", 16),
+      (async () => {
+        await initMusic();
+        return music.searchAlbums("Popular albums", { limit: 12 });
+      })(),
+      (async () => {
+        await initMusic();
+        return music.searchArtists("Popular artists", { limit: 12 });
+      })()
+    ]);
+
+    const get = (index) =>
+      sections[index].status === "fulfilled"
+        ? sections[index].value
+        : [];
+
+    res.json({
+      trending: get(0),
+      popular: get(1),
+      chill: get(2),
+      hiphop: get(3),
+      albums: unique(
+        get(4).map(normalizeAlbum),
+        (item) => item.id
+      ),
+      artists: unique(
+        get(5).map(normalizeArtist),
+        (item) => item.id || item.name
+      )
+    });
+
+  } catch (error) {
+    console.error("Discover error:", error.message);
+
+    res.status(503).json({
+      error: "Music discovery is temporarily unavailable.",
+      trending: [],
+      popular: [],
+      chill: [],
+      hiphop: [],
+      albums: [],
+      artists: []
+    });
+  }
+});
+
+// Suggestions
+
+app.get("/api/suggestions", async (req, res) => {
+  const q = String(req.query.q || "").trim().slice(0, 120);
+
+  if (!q) {
+    return res.json({ suggestions: [] });
+  }
+
+  try {
+    await initMusic();
+
+    const result = await music.getSearchSuggestions(q);
+
+    res.json({
+      suggestions: unique(
+        Array.isArray(result) ? result : [],
+        (item) => String(item)
+      ).slice(0, 8)
+    });
+
+  } catch (error) {
+    console.error("Suggestions error:", error.message);
+
+    res.json({ suggestions: [] });
+  }
+});
+
+// Search
+
 app.get("/api/search", async (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 120);
-  if (!q) return res.json({ songs: [], albums: [], artists: [] });
-  const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 40);
-  const [songsResult, metadataResult] = await Promise.allSettled([
-    searchAudius(q, limit),
-    (async () => {
-      await initMusic();
-      const [a, b] = await Promise.all([music.searchAlbums(q), music.searchArtists(q)]);
-      return {
-        albums: unique((a || []).map(normalizeAlbum), x => x.id),
-        artists: unique((b || []).map(normalizeArtist), x => x.id || x.name)
-      };
-    })()
-  ]);
-  res.json({
-    songs: songsResult.status === "fulfilled" ? songsResult.value : [],
-    albums: metadataResult.status === "fulfilled" ? metadataResult.value.albums : [],
-    artists: metadataResult.status === "fulfilled" ? metadataResult.value.artists : []
-  });
+
+  if (!q) {
+    return res.json({
+      songs: [],
+      albums: [],
+      artists: [],
+      playlists: []
+    });
+  }
+
+  const limit = Math.min(
+    Math.max(Number(req.query.limit) || 20, 1),
+    40
+  );
+
+  try {
+    await initMusic();
+
+    const results = await Promise.allSettled([
+      music.searchSongs(q, { limit }),
+      music.searchAlbums(q, { limit: 12 }),
+      music.searchArtists(q, { limit: 12 }),
+      music.searchPlaylists(q, { limit: 8 })
+    ]);
+
+    const get = (index) =>
+      results[index].status === "fulfilled"
+        ? results[index].value || []
+        : [];
+
+    res.json({
+      songs: unique(get(0).map(normalizeSong), (x) => x.id),
+      albums: unique(get(1).map(normalizeAlbum), (x) => x.id),
+      artists: unique(get(2).map(normalizeArtist), (x) => x.id),
+      playlists: get(3).map((playlist) => ({
+        id: playlist.playlistId || "",
+        title: playlist.name || "Untitled playlist",
+        artwork: thumbnail(playlist),
+        author: playlist.author || ""
+      }))
+    });
+
+  } catch (error) {
+    console.error("Search error:", error.message);
+
+    res.status(503).json({
+      error: "Search is temporarily unavailable.",
+      songs: [],
+      albums: [],
+      artists: [],
+      playlists: []
+    });
+  }
 });
+
+// Song metadata
+
+app.get("/api/song/:videoId", async (req, res) => {
+  try {
+    await initMusic();
+
+    const song = await music.getSong(req.params.videoId);
+
+    res.json(normalizeSong(song));
+
+  } catch (error) {
+    console.error("Song error:", error.message);
+
+    res.status(503).json({
+      error: "Song metadata is temporarily unavailable."
+    });
+  }
+});
+
+// Album
 
 app.get("/api/album/:id", async (req, res) => {
   try {
     await initMusic();
+
     const album = await music.getAlbum(req.params.id);
+
     res.json({
-      id: album.albumId || req.params.id,
-      title: album.name || album.title || "Untitled album",
-      artist: album.artist?.name || "Unknown artist",
-      artwork: album.thumbnails?.at(-1)?.url || "",
-      songs: (album.songs || []).map(s => ({
-        title: s.name || s.title || "Untitled track",
-        artist: s.artist?.name || album.artist?.name || "Unknown artist",
-        videoId: s.videoId || "",
-        duration: s.duration || 0,
-        artwork: s.thumbnails?.at(-1)?.url || ""
-      }))
+      ...normalizeAlbum(album),
+      songs: (album.songs || []).map(normalizeSong)
     });
-  } catch (err) {
-    res.status(503).json({ error: "Album metadata is temporarily unavailable." });
+
+  } catch (error) {
+    console.error("Album error:", error.message);
+
+    res.status(503).json({
+      error: "Album metadata is temporarily unavailable."
+    });
   }
 });
+
+// Artist
+
+app.get("/api/artist/:id", async (req, res) => {
+  try {
+    await initMusic();
+
+    const [artist, songs, albums] = await Promise.all([
+      music.getArtist(req.params.id),
+      music.getArtistSongs(req.params.id),
+      music.getArtistAlbums(req.params.id)
+    ]);
+
+    res.json({
+      ...normalizeArtist(artist),
+      songs: (songs || []).map(normalizeSong),
+      albums: (albums || []).map(normalizeAlbum)
+    });
+
+  } catch (error) {
+    console.error("Artist error:", error.message);
+
+    res.status(503).json({
+      error: "Artist information is temporarily unavailable."
+    });
+  }
+});
+
+// Playlist
+
+app.get("/api/playlist/:id", async (req, res) => {
+  try {
+    await initMusic();
+
+    const playlist = await music.getPlaylist(req.params.id);
+    const songs = await music.getPlaylistVideos(req.params.id);
+
+    res.json({
+      id: playlist.playlistId || req.params.id,
+      title: playlist.name || "Untitled playlist",
+      artwork: thumbnail(playlist),
+      songs: (songs || []).map(normalizeSong)
+    });
+
+  } catch (error) {
+    console.error("Playlist error:", error.message);
+
+    res.status(503).json({
+      error: "Playlist is temporarily unavailable."
+    });
+  }
+});
+
+// Lyrics
 
 app.get("/api/lyrics/:videoId", async (req, res) => {
   try {
     await initMusic();
+
     const lyrics = await music.getLyrics(req.params.videoId);
-    res.json({ lyrics: Array.isArray(lyrics) ? lyrics.join("\n") : lyrics || "" });
-  } catch {
+
+    res.json({
+      lyrics: Array.isArray(lyrics)
+        ? lyrics.join("\n")
+        : lyrics || ""
+    });
+
+  } catch (error) {
+    console.error("Lyrics error:", error.message);
+
     res.json({ lyrics: "" });
   }
 });
 
-// Redirect only provider track IDs. Do not accept arbitrary URLs here.
-app.get("/api/stream", (req, res) => {
-  const trackId = String(req.query.trackId || "").trim();
-  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(trackId)) {
-    return res.status(400).json({ error: "A valid Audius track ID is required." });
-  }
-  res.redirect(302, `${AUDIUS}/tracks/${encodeURIComponent(trackId)}/stream`);
+// Playback placeholder
+// Metadata API does not provide a decoded audio stream.
+
+app.get("/api/stream", (_req, res) => {
+  res.status(501).json({
+    error: "A separately authorized audio source is required for playback."
+  });
 });
 
-app.get("*", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
+// Frontend
 
-app.listen(PORT, () => console.log(`ZYROX MUSIC listening on ${PORT}`));
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(publicDir, "index.html"));
+});
+
+app.listen(PORT, () => {
+  console.log(`ZYROX MUSIC listening on port ${PORT}`);
+});
