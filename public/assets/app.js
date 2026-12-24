@@ -410,4 +410,4 @@ if ($("#queueBtn")) {
   $("#queueBtn").onclick = () => toast(state.queue.length ? `${state.queue.length} tracks in current queue` : "Your queue is empty");
 }
 
-setTimeout(finishIntroToLogin, 1200);
+setTimeout(finishIntroToLogin, 100);
