@@ -1,5 +1,6 @@
 
 const express = require("express");
+const scrapr = require("@coflyn/scrapr");
 const cors = require("cors");
 const path = require("path");
 const YTMusic = require("ytmusic-api");
