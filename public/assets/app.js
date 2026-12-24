@@ -1,5 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+
 const state = {
   page: "home",
   queue: [],
@@ -12,12 +13,16 @@ const state = {
   discover: null,
   searchTracks: []
 };
+
 const audio = $("#audio");
 let toastTimer;
 
 function load(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) || fallback; }
-  catch { return fallback; }
+  try {
+    return JSON.parse(localStorage.getItem(key)) || fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 function save() {
@@ -27,11 +32,17 @@ function save() {
 
 function esc(v = "") {
   return String(v).replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   }[c]));
 }
 
-function art(t) { return t.artwork || t.thumbnails?.[0]?.url || ""; }
+function art(t) {
+  return t.artwork || t.thumbnails?.[0]?.url || "";
+}
 
 function fmt(n) {
   if (!Number.isFinite(Number(n)) || n <= 0) return "0:00";
@@ -46,6 +57,7 @@ async function api(url) {
 
 function toast(msg) {
   const el = $("#toast");
+  if (!el) return;
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
@@ -71,7 +83,9 @@ function rowCard(t) {
 }
 
 function renderTrackRow(selector, tracks) {
-  $(selector).innerHTML = tracks.length
+  const el = $(selector);
+  if (!el) return;
+  el.innerHTML = tracks?.length
     ? tracks.slice(0, 12).map(rowCard).join("")
     : `<div class="muted tiny">No tracks available right now.</div>`;
 }
@@ -80,16 +94,20 @@ async function discover() {
   try {
     const d = await api("/api/discover");
     state.discover = d;
-    $("#trendingGrid").innerHTML = d.trending.length
-      ? d.trending.slice(0, 12).map(trackCard).join("")
-      : `<div class="empty-state">No trending tracks available.</div>`;
+    if ($("#trendingGrid")) {
+      $("#trendingGrid").innerHTML = d.trending?.length
+        ? d.trending.slice(0, 12).map(trackCard).join("")
+        : `<div class="empty-state">No trending tracks available.</div>`;
+    }
     renderTrackRow("#popularRow", d.popular);
     renderTrackRow("#chillRow", d.chill);
-    $("#apiStatus").textContent = "Music services connected";
+    if ($("#apiStatus")) $("#apiStatus").textContent = "Music services connected";
     $(".status-dot")?.classList.add("online");
   } catch {
-    $("#trendingGrid").innerHTML = `<div class="empty-state">Could not connect to the music service. Check the backend deployment.</div>`;
-    $("#apiStatus").textContent = "Service unavailable";
+    if ($("#trendingGrid")) {
+      $("#trendingGrid").innerHTML = `<div class="empty-state">Could not connect to the music service. Check the backend deployment.</div>`;
+    }
+    if ($("#apiStatus")) $("#apiStatus").textContent = "Service unavailable";
   }
 }
 
@@ -109,6 +127,7 @@ function playTrack(track, queue) {
   if (!track) return;
   if (queue?.length) state.queue = queue;
   else if (!state.queue.some((t) => t.id === track.id)) state.queue = [track];
+
   let i = state.queue.findIndex((t) => t.id === track.id);
   if (i < 0) {
     state.queue.push(track);
@@ -116,35 +135,42 @@ function playTrack(track, queue) {
   }
   state.index = i;
   const t = state.queue[i];
+
   if (!t.streamUrl) {
     toast("This catalogue result has no playable audio source.");
     return;
   }
+
   audio.src = `/api/stream?trackId=${encodeURIComponent(t.id)}`;
   audio.play().then(() => {
     state.playing = true;
     updatePlayer();
   }).catch(() => toast("Playback could not start. Try another track."));
+
   state.recent = [t, ...state.recent.filter((x) => x.id !== t.id)].slice(0, 40);
   save();
   updatePlayer();
 }
 
-function current() { return state.queue[state.index]; }
+function current() {
+  return state.queue[state.index];
+}
 
 function updatePlayer() {
   const t = current();
   if (t) {
-    $("#playerTitle").textContent = t.title;
-    $("#playerArtist").textContent = t.artist;
-    $("#playerArt").src = art(t);
+    if ($("#playerTitle")) $("#playerTitle").textContent = t.title;
+    if ($("#playerArtist")) $("#playerArtist").textContent = t.artist;
+    if ($("#playerArt")) $("#playerArt").src = art(t);
     const isLiked = state.liked.some((x) => x.id === t.id);
-    $("#playerLike").classList.toggle("liked", isLiked);
-    $("#playerLike").textContent = isLiked ? "♥" : "♡";
+    if ($("#playerLike")) {
+      $("#playerLike").classList.toggle("liked", isLiked);
+      $("#playerLike").textContent = isLiked ? "♥" : "♡";
+    }
   }
-  $("#playBtn").textContent = audio.paused ? "▶" : "Ⅱ";
-  $("#shuffleBtn").classList.toggle("active", state.shuffle);
-  $("#repeatBtn").classList.toggle("active", state.repeat);
+  if ($("#playBtn")) $("#playBtn").textContent = audio.paused ? "▶" : "Ⅱ";
+  if ($("#shuffleBtn")) $("#shuffleBtn").classList.toggle("active", state.shuffle);
+  if ($("#repeatBtn")) $("#repeatBtn").classList.toggle("active", state.repeat);
 }
 
 function toggleLike(t) {
@@ -181,7 +207,7 @@ function prev() {
 function renderList(selector, items) {
   const el = $(selector);
   if (!el) return;
-  el.innerHTML = items.length
+  el.innerHTML = items?.length
     ? `<div class="result-list">${items.map((t) => `<div class="result-track"><img src="${esc(art(t))}" alt=""><div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></div><button type="button" data-play="${esc(t.id)}">▶</button><button type="button" data-like="${esc(t.id)}">♡</button></div>`).join("")}</div>`
     : `<div class="empty-state">Nothing here yet. Explore music and save your favourites.</div>`;
 }
@@ -193,76 +219,82 @@ function renderLibrary(tab) {
 
 async function search(q) {
   if (!q.trim()) return;
-  $("#suggestions").classList.add("hidden");
-  $("#searchResults").innerHTML = '<div class="loading">Searching music…</div>';
+  $("#suggestions")?.classList.add("hidden");
+  if ($("#searchResults")) $("#searchResults").innerHTML = '<div class="loading">Searching music…</div>';
   try {
     const d = await api(`/api/search?q=${encodeURIComponent(q)}`);
     state.searchTracks = d.songs || [];
     let html = `<h3 class="results-title">Songs</h3>`;
-    html += d.songs.length
+    html += d.songs?.length
       ? `<div class="result-list">${d.songs.map((t) => `<div class="result-track"><img src="${esc(art(t))}" alt=""><div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></div><button type="button" data-play="${esc(t.id)}">▶</button><button type="button" data-like="${esc(t.id)}">♡</button></div>`).join("")}</div>`
       : '<div class="empty-state">No matching tracks found in the playable catalogue.</div>';
-    if (d.albums?.length) html += `<h3 class="results-title">Albums</h3><div class="track-row">${d.albums.slice(0, 8).map((a) => `<article class="row-card"><img class="row-cover" src="${esc(a.artwork)}"><strong>${esc(a.title)}</strong><small>${esc(a.artist)}</small></article>`).join("")}</div>`;
-    if (d.artists?.length) html += `<h3 class="results-title">Artists</h3><div class="track-row">${d.artists.slice(0, 8).map((a) => `<article class="row-card"><img class="row-cover" src="${esc(a.artwork)}"><strong>${esc(a.name)}</strong><small>Artist</small></article>`).join("")}</div>`;
-    $("#searchResults").innerHTML = html;
+    if (d.albums?.length) {
+      html += `<h3 class="results-title">Albums</h3><div class="track-row">${d.albums.slice(0, 8).map((a) => `<article class="row-card"><img class="row-cover" src="${esc(a.artwork)}"><strong>${esc(a.title)}</strong><small>${esc(a.artist)}</small></article>`).join("")}</div>`;
+    }
+    if (d.artists?.length) {
+      html += `<h3 class="results-title">Artists</h3><div class="track-row">${d.artists.slice(0, 8).map((a) => `<article class="row-card"><img class="row-cover" src="${esc(a.artwork)}"><strong>${esc(a.name)}</strong><small>Artist</small></article>`).join("")}</div>`;
+    }
+    if ($("#searchResults")) $("#searchResults").innerHTML = html;
   } catch {
-    $("#searchResults").innerHTML = '<div class="empty-state">Search service unavailable. Please try again.</div>';
+    if ($("#searchResults")) $("#searchResults").innerHTML = '<div class="empty-state">Search service unavailable. Please try again.</div>';
   }
 }
 
-function handleIntroContinue() {
+function finishIntroToLogin() {
   const splash = $("#splash");
   const welcome = $("#welcome");
+  const app = $("#app");
+
   if (splash) {
     splash.classList.add("dismissed");
     splash.classList.add("hidden");
   }
-  if (welcome) {
-    welcome.classList.remove("hidden");
+
+  if (sessionStorage.getItem("zyrox-entered")) {
+    app?.classList.remove("hidden");
+    discover();
+  } else {
+    welcome?.classList.remove("hidden");
   }
 }
 
-$("#splash").addEventListener("click", handleIntroContinue);
-$("#splash").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    handleIntroContinue();
-  }
-});
-
 let suggestTimer;
-$("#searchInput").addEventListener("input", (e) => {
+$("#searchInput")?.addEventListener("input", (e) => {
   const q = e.target.value.trim();
   clearTimeout(suggestTimer);
   if (!q) {
-    $("#suggestions").classList.add("hidden");
+    $("#suggestions")?.classList.add("hidden");
     return;
   }
   suggestTimer = setTimeout(async () => {
     try {
       const d = await api(`/api/suggestions?q=${encodeURIComponent(q)}`);
-      $("#suggestions").innerHTML = (d.suggestions || []).map((s) => `<button type="button">${esc(s)}</button>`).join("");
-      $("#suggestions").classList.toggle("hidden", !d.suggestions?.length);
+      if ($("#suggestions")) {
+        $("#suggestions").innerHTML = (d.suggestions || []).map((s) => `<button type="button">${esc(s)}</button>`).join("");
+        $("#suggestions").classList.toggle("hidden", !d.suggestions?.length);
+      }
     } catch {}
   }, 250);
 });
 
-$("#searchInput").addEventListener("keydown", (e) => {
+$("#searchInput")?.addEventListener("keydown", (e) => {
   if (e.key === "Enter") search(e.target.value);
 });
 
-$("#suggestions").addEventListener("click", (e) => {
+$("#suggestions")?.addEventListener("click", (e) => {
   if (e.target.tagName === "BUTTON") {
     $("#searchInput").value = e.target.textContent;
     search(e.target.textContent);
   }
 });
 
-$("#clearSearch").onclick = () => {
-  $("#searchInput").value = "";
-  $("#searchResults").innerHTML = '<div class="empty-state">Search for a song, artist or mood.</div>';
-  $("#suggestions").classList.add("hidden");
-};
+if ($("#clearSearch")) {
+  $("#clearSearch").onclick = () => {
+    if ($("#searchInput")) $("#searchInput").value = "";
+    if ($("#searchResults")) $("#searchResults").innerHTML = '<div class="empty-state">Search for a song, artist or mood.</div>';
+    $("#suggestions")?.classList.add("hidden");
+  };
+}
 
 document.addEventListener("click", (e) => {
   const p = e.target.closest("[data-page]");
@@ -272,6 +304,7 @@ document.addEventListener("click", (e) => {
   }
   const g = e.target.closest("[data-goto]");
   if (g) setPage(g.dataset.goto);
+
   const play = e.target.closest("[data-play]");
   if (play) {
     const t = findTrack(play.dataset.play);
@@ -282,6 +315,7 @@ document.addEventListener("click", (e) => {
       playTrack(t, pool);
     }
   }
+
   const like = e.target.closest("[data-like]");
   if (like) {
     const t = findTrack(like.dataset.like);
@@ -289,43 +323,51 @@ document.addEventListener("click", (e) => {
   }
 });
 
-$$("[data-library]").forEach((b) => { b.onclick = () => renderLibrary(b.dataset.library); });
+$$("[data-library]").forEach((b) => {
+  b.onclick = () => renderLibrary(b.dataset.library);
+});
 
-$("#guestBtn").onclick = () => {
-  sessionStorage.setItem("zyrox-entered", "1");
-  $("#welcome").classList.add("hidden");
-  $("#app").classList.remove("hidden");
-  discover();
-  toast("Signed in as Guest");
-};
+if ($("#guestBtn")) {
+  $("#guestBtn").onclick = () => {
+    sessionStorage.setItem("zyrox-entered", "1");
+    $("#welcome")?.classList.add("hidden");
+    $("#app")?.classList.remove("hidden");
+    discover();
+    toast("Signed in as Guest");
+  };
+}
 
-$("#exploreBtn").onclick = () => setPage("search");
-$("#settingsBtn").onclick = () => setPage("settings");
+if ($("#exploreBtn")) $("#exploreBtn").onclick = () => setPage("search");
+if ($("#settingsBtn")) $("#settingsBtn").onclick = () => setPage("settings");
 
-$("#playBtn").onclick = () => {
-  if (!audio.src) {
-    toast("Choose a track first.");
-    return;
-  }
-  audio.paused ? audio.play() : audio.pause();
-  updatePlayer();
-};
+if ($("#playBtn")) {
+  $("#playBtn").onclick = () => {
+    if (!audio.src) {
+      toast("Choose a track first.");
+      return;
+    }
+    audio.paused ? audio.play() : audio.pause();
+    updatePlayer();
+  };
+}
 
-$("#nextBtn").onclick = next;
-$("#prevBtn").onclick = prev;
-$("#shuffleBtn").onclick = () => { state.shuffle = !state.shuffle; updatePlayer(); };
-$("#repeatBtn").onclick = () => { state.repeat = !state.repeat; updatePlayer(); };
-$("#playerLike").onclick = () => toggleLike(current());
-$("#volume").oninput = (e) => { audio.volume = Number(e.target.value); };
-$("#progress").oninput = (e) => {
-  if (audio.duration) audio.currentTime = (Number(e.target.value) / 1000) * audio.duration;
-};
+if ($("#nextBtn")) $("#nextBtn").onclick = next;
+if ($("#prevBtn")) $("#prevBtn").onclick = prev;
+if ($("#shuffleBtn")) $("#shuffleBtn").onclick = () => { state.shuffle = !state.shuffle; updatePlayer(); };
+if ($("#repeatBtn")) $("#repeatBtn").onclick = () => { state.repeat = !state.repeat; updatePlayer(); };
+if ($("#playerLike")) $("#playerLike").onclick = () => toggleLike(current());
+if ($("#volume")) $("#volume").oninput = (e) => { audio.volume = Number(e.target.value); };
+if ($("#progress")) {
+  $("#progress").oninput = (e) => {
+    if (audio.duration) audio.currentTime = (Number(e.target.value) / 1000) * audio.duration;
+  };
+}
 
 audio.addEventListener("timeupdate", () => {
   if (audio.duration) {
-    $("#progress").value = (audio.currentTime / audio.duration) * 1000;
-    $("#currentTime").textContent = fmt(audio.currentTime);
-    $("#duration").textContent = fmt(audio.duration);
+    if ($("#progress")) $("#progress").value = (audio.currentTime / audio.duration) * 1000;
+    if ($("#currentTime")) $("#currentTime").textContent = fmt(audio.currentTime);
+    if ($("#duration")) $("#duration").textContent = fmt(audio.duration);
   }
 });
 
@@ -340,16 +382,22 @@ audio.addEventListener("ended", () => {
   }
 });
 
-$("#resetData").onclick = () => {
-  if (confirm("Clear your saved likes and listening history on this browser?")) {
-    state.liked = [];
-    state.recent = [];
-    save();
-    renderLibrary("liked");
-    renderList("#likedList", []);
-    renderList("#recentList", []);
-    toast("Local library cleared");
-  }
-};
+if ($("#resetData")) {
+  $("#resetData").onclick = () => {
+    if (confirm("Clear your saved likes and listening history on this browser?")) {
+      state.liked = [];
+      state.recent = [];
+      save();
+      renderLibrary("liked");
+      renderList("#likedList", []);
+      renderList("#recentList", []);
+      toast("Local library cleared");
+    }
+  };
+}
 
-$("#queueBtn").onclick = () => toast(state.queue.length ? `${state.queue.length} tracks in current queue` : "Your queue is empty");
+if ($("#queueBtn")) {
+  $("#queueBtn").onclick = () => toast(state.queue.length ? `${state.queue.length} tracks in current queue` : "Your queue is empty");
+}
+
+setTimeout(finishIntroToLogin, 1500);
