@@ -15,7 +15,7 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.21.2",
-    "ytmusic-api": "^6.0.0"
+    "ytmusic-api": "^6.0.0",
     "@coflyn/scrapr": "^1.4.1"
   }
 }
