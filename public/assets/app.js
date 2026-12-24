@@ -212,17 +212,14 @@ async function search(q) {
 
 function handleIntroContinue() {
   const splash = $("#splash");
-  if (!splash || splash.classList.contains("dismissed")) return;
-  splash.classList.add("dismissed");
-  setTimeout(() => {
+  const welcome = $("#welcome");
+  if (splash) {
+    splash.classList.add("dismissed");
     splash.classList.add("hidden");
-    if (sessionStorage.getItem("zyrox-entered")) {
-      $("#app").classList.remove("hidden");
-      discover();
-    } else {
-      $("#welcome").classList.remove("hidden");
-    }
-  }, 420);
+  }
+  if (welcome) {
+    welcome.classList.remove("hidden");
+  }
 }
 
 $("#splash").addEventListener("click", handleIntroContinue);
