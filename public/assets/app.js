@@ -49,10 +49,16 @@ function fmt(n) {
   return `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 }
 
-async function api(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error("Request failed");
-  return r.json();
+async function api(url, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, { signal: controller.signal });
+    if (!r.ok) throw new Error("Request failed");
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function toast(msg) {
@@ -91,8 +97,9 @@ function renderTrackRow(selector, tracks) {
 }
 
 async function discover() {
+  if ($("#apiStatus")) $("#apiStatus").textContent = "Loading catalogue…";
   try {
-    const d = await api("/api/discover");
+    const d = await api("/api/discover", 8000);
     state.discover = d;
     if ($("#trendingGrid")) {
       $("#trendingGrid").innerHTML = d.trending?.length
@@ -222,7 +229,7 @@ async function search(q) {
   $("#suggestions")?.classList.add("hidden");
   if ($("#searchResults")) $("#searchResults").innerHTML = '<div class="loading">Searching music…</div>';
   try {
-    const d = await api(`/api/search?q=${encodeURIComponent(q)}`);
+    const d = await api(`/api/search?q=${encodeURIComponent(q)}`, 8000);
     state.searchTracks = d.songs || [];
     let html = `<h3 class="results-title">Songs</h3>`;
     html += d.songs?.length
@@ -258,6 +265,15 @@ function finishIntroToLogin() {
   }
 }
 
+function enterAppAsGuest() {
+  sessionStorage.setItem("zyrox-entered", "1");
+  $("#splash")?.classList.add("hidden");
+  $("#welcome")?.classList.add("hidden");
+  $("#app")?.classList.remove("hidden");
+  toast("Signed in as Guest");
+  discover();
+}
+
 let suggestTimer;
 $("#searchInput")?.addEventListener("input", (e) => {
   const q = e.target.value.trim();
@@ -268,7 +284,7 @@ $("#searchInput")?.addEventListener("input", (e) => {
   }
   suggestTimer = setTimeout(async () => {
     try {
-      const d = await api(`/api/suggestions?q=${encodeURIComponent(q)}`);
+      const d = await api(`/api/suggestions?q=${encodeURIComponent(q)}`, 5000);
       if ($("#suggestions")) {
         $("#suggestions").innerHTML = (d.suggestions || []).map((s) => `<button type="button">${esc(s)}</button>`).join("");
         $("#suggestions").classList.toggle("hidden", !d.suggestions?.length);
@@ -328,13 +344,7 @@ $$("[data-library]").forEach((b) => {
 });
 
 if ($("#guestBtn")) {
-  $("#guestBtn").onclick = () => {
-    sessionStorage.setItem("zyrox-entered", "1");
-    $("#welcome")?.classList.add("hidden");
-    $("#app")?.classList.remove("hidden");
-    discover();
-    toast("Signed in as Guest");
-  };
+  $("#guestBtn").onclick = enterAppAsGuest;
 }
 
 if ($("#exploreBtn")) $("#exploreBtn").onclick = () => setPage("search");
@@ -400,4 +410,4 @@ if ($("#queueBtn")) {
   $("#queueBtn").onclick = () => toast(state.queue.length ? `${state.queue.length} tracks in current queue` : "Your queue is empty");
 }
 
-setTimeout(finishIntroToLogin, 1500);
+setTimeout(finishIntroToLogin, 1200);
