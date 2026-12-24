@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08090c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ZYROX MUSIC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div id="splash" class="splash">
+    <div class="splash-orbit orbit-a"></div><div class="splash-orbit orbit-b"></div>
+    <div class="splash-logo">Z<span>.</span></div>
+    <div class="splash-name">ZYROX MUSIC</div>
+    <div class="splash-tag">YOUR SOUND. YOUR SPACE.</div>
+    <div class="splash-loader"><i></i></div>
+  </div>
+
+  <section id="welcome" class="welcome hidden">
+    <div class="welcome-glow"></div>
+    <div class="welcome-top"><div class="welcome-logo">Z<span>.</span></div><span class="welcome-version">MUSIC EXPERIENCE / 01</span></div>
+    <div class="welcome-content">
+      <div class="eyebrow"><span class="live-dot"></span> A NEW WAY TO LISTEN</div>
+      <h1>Music that<br><span>moves with you.</span></h1>
+      <p class="welcome-copy">Discover your next favourite sound. Explore music, build your library and make every moment yours.</p>
+      <button id="guestBtn" class="primary wide"><span>Continue as Guest</span><b>↗</b></button>
+      <div class="welcome-foot"><span>NO ACCOUNT REQUIRED</span><span>ZYROX MUSIC © 2026</span></div>
+    </div>
+    <div class="welcome-visual" aria-hidden="true"><div class="visual-ring ring-one"></div><div class="visual-ring ring-two"></div><div class="visual-disc"><div class="disc-core">Z</div></div><div class="visual-label">SOUND / IN MOTION</div></div>
+  </section>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar glass-panel">
+      <a class="brand" href="#home" data-page="home"><span class="brand-symbol">Z<span>.</span></span><span>ZYROX <small>MUSIC</small></span></a>
+      <div class="side-label">DISCOVER</div>
+      <nav class="side-nav">
+        <button class="nav-item active" data-page="home"><span>⌂</span>Home</button>
+        <button class="nav-item" data-page="search"><span>⌕</span>Search</button>
+      </nav>
+      <div class="side-label library-label">YOUR COLLECTION</div>
+      <nav class="side-nav">
+        <button class="nav-item" data-page="library"><span>▤</span>Your Library</button>
+        <button class="nav-item" data-page="liked"><span>♡</span>Liked Songs</button>
+        <button class="nav-item" data-page="recent"><span>◷</span>Recently Played</button>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span id="apiStatus">Connecting to music services</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand">Z<span>.</span> ZYROX</div>
+        <div class="history-controls"><button class="circle-btn" type="button" aria-label="Back" onclick="history.back()">‹</button><button class="circle-btn" type="button" aria-label="Forward" onclick="history.forward()">›</button></div>
+        <div class="top-actions"><span class="guest-pill">GUEST SESSION</span><button id="settingsBtn" class="avatar" aria-label="Account settings">G</button></div>
+      </header>
+
+      <section id="page-home" class="page active">
+        <div class="hero glass-panel">
+          <div class="hero-copy"><div class="eyebrow">YOUR DAILY SOUNDTRACK</div><h1>Find your<br><span>frequency.</span></h1><p class="muted">A world of music, curated around your mood.</p><button id="exploreBtn" class="primary"><span>Explore music</span><b>↗</b></button></div>
+          <div class="hero-art"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-disc"><div class="disc-center">Z</div></div><div class="hero-caption">PLAY YOUR WORLD<br><span>ZYROX MUSIC</span></div></div>
+          <div class="hero-index">01 <i></i> 04</div>
+        </div>
+        <div class="section-head"><div><div class="eyebrow">THE CURRENT ROTATION</div><h2>Trending now</h2></div><span class="section-note">UPDATED DISCOVERY</span></div>
+        <div id="trendingGrid" class="track-grid"><div class="loading">Loading tracks…</div></div>
+        <div class="section-head"><div><div class="eyebrow">POPULAR PICKS</div><h2>Popular releases</h2></div></div>
+        <div id="popularRow" class="track-row"></div>
+        <div class="section-head"><div><div class="eyebrow">SLOW DOWN</div><h2>Chill selection</h2></div></div>
+        <div id="chillRow" class="track-row"></div>
+      </section>
+
+      <section id="page-search" class="page">
+        <div class="page-heading"><div class="eyebrow">FIND YOUR NEXT TRACK</div><h1>Search<span>.</span></h1><p class="muted">Songs, artists and sounds for every mood.</p></div>
+        <div class="search-wrap glass-panel"><span>⌕</span><input id="searchInput" type="search" placeholder="What do you want to listen to?" autocomplete="off"><button id="clearSearch" type="button" aria-label="Clear search">×</button></div>
+        <div id="suggestions" class="suggestions hidden"></div>
+        <div id="searchResults"><div class="empty-state">Search for a song, artist or mood.</div></div>
+      </section>
+
+      <section id="page-library" class="page">
+        <div class="page-heading"><div class="eyebrow">YOUR PERSONAL COLLECTION</div><h1>Your library<span>.</span></h1><p class="muted">Everything you have saved and played.</p></div>
+        <div class="library-tabs"><button class="chip active" data-library="liked">Liked Songs</button><button class="chip" data-library="recent">Recently Played</button></div>
+        <div id="libraryList"></div>
+      </section>
+
+      <section id="page-liked" class="page">
+        <div class="page-heading"><div class="eyebrow">YOUR FAVOURITES</div><h1>Liked Songs<span>.</span></h1><p class="muted">The tracks you want to hear again.</p></div>
+        <div id="likedList"></div>
+      </section>
+
+      <section id="page-recent" class="page">
+        <div class="page-heading"><div class="eyebrow">BACK IN THE MOMENT</div><h1>Recently Played<span>.</span></h1><p class="muted">Pick up where your listening left off.</p></div>
+        <div id="recentList"></div>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="page-heading"><div class="eyebrow">PREFERENCES & PROFILE</div><h1>Settings<span>.</span></h1><p class="muted">Manage your ZYROX experience.</p></div>
+        <div class="account-banner glass-panel"><div class="account-avatar">G</div><div><div class="eyebrow">CURRENT ACCOUNT</div><h2>Guest account</h2><p class="muted">Listening without registration</p></div><span class="account-state">ACTIVE</span></div>
+        <div class="settings-card"><div class="settings-icon">◉</div><div class="settings-info"><h3>Account</h3><p class="muted">You are currently using ZYROX in Guest Mode.</p></div><span class="settings-tag">GUEST</span></div>
+        <div class="settings-card"><div class="settings-icon">▤</div><div class="settings-info"><h3>Local library</h3><p class="muted">Clear liked songs and listening history saved in this browser.</p></div><button id="resetData" class="secondary">Clear data</button></div>
+        <div class="settings-card"><div class="settings-icon">Z</div><div class="settings-info"><h3>About ZYROX MUSIC</h3><p class="muted">Your sound. Your space. <span class="tiny">VERSION 1.0</span></p></div></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="player glass-panel">
+    <div class="player-track"><img id="playerArt" src="" alt=""><div class="player-meta"><strong id="playerTitle">Not playing</strong><span id="playerArtist">Choose a track to begin</span></div><button id="playerLike" class="like-btn" aria-label="Like track">♡</button></div>
+    <div class="player-center"><div class="player-controls"><button id="shuffleBtn" aria-label="Shuffle">⤨</button><button id="prevBtn" aria-label="Previous">Ⅱ◀</button><button id="playBtn" class="play-btn" aria-label="Play">▶</button><button id="nextBtn" aria-label="Next">▶Ⅱ</button><button id="repeatBtn" aria-label="Repeat">↻</button></div><div class="progress-line"><span id="currentTime">0:00</span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="Track progress"><span id="duration">0:00</span></div></div>
+    <div class="player-extra"><button id="queueBtn" aria-label="Queue">☷</button><span>◖</span><input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+  </footer>
+  <nav class="mobile-nav glass-panel"><button class="mobile-nav-item active" data-page="home"><span>⌂</span>Home</button><button class="mobile-nav-item" data-page="search"><span>⌕</span>Search</button><button class="mobile-nav-item" data-page="library"><span>▤</span>Library</button><button class="mobile-nav-item" data-page="settings"><span>◉</span>Account</button></nav>
+  <div id="toast" class="toast"></div>
+  <audio id="audio" preload="none"></audio>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
