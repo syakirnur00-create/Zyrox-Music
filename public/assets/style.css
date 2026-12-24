@@ -1218,3 +1218,82 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+.icon-svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-svg.solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-item,
+.mobile-nav-item {
+  gap: 10px;
+  transition: background 0.18s ease, transform 0.14s ease, color 0.18s ease;
+}
+
+.nav-item:active,
+.mobile-nav-item:active,
+.circle-btn:active,
+.player-controls button:active,
+.cover-play:active,
+.result-track button:active {
+  transform: scale(0.94);
+}
+
+.player-controls button,
+.circle-btn,
+#queueBtn,
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f4f4f6;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+.player-controls button:hover,
+.circle-btn:hover,
+#queueBtn:hover,
+.like-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.player-controls .play-btn,
+.cover-play {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b0b0d;
+  border-color: transparent;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.player-controls .play-btn:hover,
+.cover-play:hover {
+  background: #ffffff;
+}
+
+.player-controls button.active,
+.like-btn.liked {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
+}
