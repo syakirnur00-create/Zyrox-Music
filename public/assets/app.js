@@ -257,12 +257,8 @@ function finishIntroToLogin() {
     splash.classList.add("hidden");
   }
 
-  if (sessionStorage.getItem("zyrox-entered")) {
-    app?.classList.remove("hidden");
-    discover();
-  } else {
-    welcome?.classList.remove("hidden");
-  }
+  app?.classList.add("hidden");
+  welcome?.classList.remove("hidden");
 }
 
 function enterAppAsGuest() {
@@ -410,4 +406,4 @@ if ($("#queueBtn")) {
   $("#queueBtn").onclick = () => toast(state.queue.length ? `${state.queue.length} tracks in current queue` : "Your queue is empty");
 }
 
-setTimeout(finishIntroToLogin, 100);
+setTimeout(finishIntroToLogin, 500);
