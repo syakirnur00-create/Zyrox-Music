@@ -17,6 +17,13 @@ const state = {
 const audio = $("#audio");
 let toastTimer;
 
+const ICON = {
+  play: `<svg class="icon-svg solid" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>`,
+  pause: `<svg class="icon-svg solid" viewBox="0 0 24 24"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>`,
+  heart: `<svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 20.5s-7-4.4-9.2-9C1.1 7.8 3.6 4.5 7.2 4.5c2.1 0 3.8 1.1 4.8 2.6 1-1.5 2.7-2.6 4.8-2.6 3.6 0 6.1 3.3 4.4 7-2.2 4.6-9.2 9-9.2 9Z"/></svg>`,
+  heartFill: `<svg class="icon-svg solid" viewBox="0 0 24 24"><path d="M12 20.5s-7-4.4-9.2-9C1.1 7.8 3.6 4.5 7.2 4.5c2.1 0 3.8 1.1 4.8 2.6 1-1.5 2.7-2.6 4.8-2.6 3.6 0 6.1 3.3 4.4 7-2.2 4.6-9.2 9-9.2 9Z"/></svg>`
+};
+
 function load(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) || fallback;
@@ -81,7 +88,7 @@ function setPage(page) {
 }
 
 function trackCard(t) {
-  return `<article class="track-card" data-play="${esc(t.id)}"><div class="cover-wrap"><img loading="lazy" src="${esc(art(t))}" alt="" onerror="this.style.opacity=.15"><button type="button" class="cover-play" data-play="${esc(t.id)}">▶</button></div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></article>`;
+  return `<article class="track-card" data-play="${esc(t.id)}"><div class="cover-wrap"><img loading="lazy" src="${esc(art(t))}" alt="" onerror="this.style.opacity=.15"><button type="button" class="cover-play" data-play="${esc(t.id)}">${ICON.play}</button></div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></article>`;
 }
 
 function rowCard(t) {
@@ -172,10 +179,10 @@ function updatePlayer() {
     const isLiked = state.liked.some((x) => x.id === t.id);
     if ($("#playerLike")) {
       $("#playerLike").classList.toggle("liked", isLiked);
-      $("#playerLike").textContent = isLiked ? "♥" : "♡";
+      $("#playerLike").innerHTML = isLiked ? ICON.heartFill : ICON.heart;
     }
   }
-  if ($("#playBtn")) $("#playBtn").textContent = audio.paused ? "▶" : "Ⅱ";
+  if ($("#playBtn")) $("#playBtn").innerHTML = audio.paused ? ICON.play : ICON.pause;
   if ($("#shuffleBtn")) $("#shuffleBtn").classList.toggle("active", state.shuffle);
   if ($("#repeatBtn")) $("#repeatBtn").classList.toggle("active", state.repeat);
 }
@@ -215,7 +222,7 @@ function renderList(selector, items) {
   const el = $(selector);
   if (!el) return;
   el.innerHTML = items?.length
-    ? `<div class="result-list">${items.map((t) => `<div class="result-track"><img src="${esc(art(t))}" alt=""><div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></div><button type="button" data-play="${esc(t.id)}">▶</button><button type="button" data-like="${esc(t.id)}">♡</button></div>`).join("")}</div>`
+    ? `<div class="result-list">${items.map((t) => `<div class="result-track"><img src="${esc(art(t))}" alt=""><div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></div><button type="button" data-play="${esc(t.id)}">${ICON.play}</button><button type="button" data-like="${esc(t.id)}">${ICON.heart}</button></div>`).join("")}</div>`
     : `<div class="empty-state">Nothing here yet. Explore music and save your favourites.</div>`;
 }
 
@@ -233,7 +240,7 @@ async function search(q) {
     state.searchTracks = d.songs || [];
     let html = `<h3 class="results-title">Songs</h3>`;
     html += d.songs?.length
-      ? `<div class="result-list">${d.songs.map((t) => `<div class="result-track"><img src="${esc(art(t))}" alt=""><div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></div><button type="button" data-play="${esc(t.id)}">▶</button><button type="button" data-like="${esc(t.id)}">♡</button></div>`).join("")}</div>`
+      ? `<div class="result-list">${d.songs.map((t) => `<div class="result-track"><img src="${esc(art(t))}" alt=""><div><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></div><button type="button" data-play="${esc(t.id)}">${ICON.play}</button><button type="button" data-like="${esc(t.id)}">${ICON.heart}</button></div>`).join("")}</div>`
       : '<div class="empty-state">No matching tracks found in the playable catalogue.</div>';
     if (d.albums?.length) {
       html += `<h3 class="results-title">Albums</h3><div class="track-row">${d.albums.slice(0, 8).map((a) => `<article class="row-card"><img class="row-cover" src="${esc(a.artwork)}"><strong>${esc(a.title)}</strong><small>${esc(a.artist)}</small></article>`).join("")}</div>`;
