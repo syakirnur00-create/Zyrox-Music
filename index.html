@@ -1,152 +1,146 @@
 <!DOCTYPE html>
-<html lang="ms">
-<head>
-<meta charset="utf-8">
+<html lang="ms"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#000000">
-<title>Zyrox Music</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
+<title>ZYROX MUSIC</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{--k:#000;--p:#fff;--g:#8a8a8a;--d:#1c1c1c;color-scheme:dark}
+:root{--k:#000;--p:#fff;--g:#8c8c8c;--d:#171717;--l:#d0d0d0;--glass:rgba(45,45,45,.6);color-scheme:dark}
+.light{--k:#fff;--p:#000;--g:#666;--d:#eee;--l:#333;--glass:rgba(220,220,220,.65);color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--k);color:var(--p);font-family:-apple-system,sans-serif;padding:env(safe-area-inset-top) 18px 210px;max-width:560px;margin:auto}
-h1{font-size:44px;letter-spacing:-2px;margin:22px 0 14px}
-button,input,label.add{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-input[type=search]{width:100%;background:var(--d);padding:12px 16px;border-radius:12px;font-size:16px}
-.add{display:block;text-align:center;background:var(--p);color:var(--k)!important;padding:13px;border-radius:30px;font-weight:700;margin:12px 0}
-nav{display:flex;gap:8px;margin-bottom:8px}
-nav button{padding:7px 16px;border-radius:20px;background:var(--d)}
-nav button.on{background:var(--g);color:var(--k)}
-li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--d);list-style:none}
-li .t{flex:1;text-align:left;padding:15px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-li.now .t{font-weight:800}
-li small{font-size:22px;color:var(--g);padding:8px}
-.empty{color:var(--g);padding:30px 0;text-align:center}
-footer{position:fixed;left:0;right:0;bottom:0;background:var(--d);padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
-#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-#seek{width:100%;accent-color:#fff;margin:10px 0 2px}
-.time{display:flex;justify-content:space-between;font-size:12px;color:var(--g)}
-.ctl{display:flex;justify-content:space-between;align-items:center}
-.ctl button{padding:8px 10px;color:var(--g)}
-.ctl button.on{color:var(--p);text-decoration:underline}
-.ctl #play{background:var(--p);color:var(--k);border-radius:40px;width:84px;height:44px;font-weight:700}
-#lyr{white-space:pre-wrap;line-height:2;color:var(--g);text-align:center}
-#lyr b{color:var(--p);font-size:20px}
-</style>
-</head>
-<body>
-<h1>Zyrox</h1>
-<input type="search" id="q" placeholder="Cari lagu">
-<label class="add">Tambah lagu<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.lrc" multiple hidden></label>
-<nav><button data-v="all" class="on">Semua</button><button data-v="fav">Kegemaran</button><button data-v="lyr">Lirik</button></nav>
-<ul id="list"></ul>
-<div id="lyr" hidden></div>
-<footer>
-  <div id="title">Tiada lagu dimainkan</div>
-  <input type="range" id="seek" value="0" max="100" aria-label="Kedudukan lagu">
-  <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-  <div class="ctl">
-    <button id="shuf">Rawak</button><button id="prev">Undur</button>
-    <button id="play">Main</button>
-    <button id="next">Depan</button><button id="rep">Ulang</button>
-  </div>
-</footer>
+body{background:var(--k);color:var(--p);font:16px 'DM Sans',-apple-system,sans-serif}
+button,input,label.btn{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+h1,h2,.logo{font-family:'Space Grotesk',sans-serif}h2{margin:24px 0 10px;font-size:20px}
+main{max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 18px 190px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:20px}
+.full{position:fixed;inset:0;z-index:9;background:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:env(safe-area-inset-top) 28px env(safe-area-inset-bottom);overflow:auto}
+[hidden]{display:none!important}
+#splash .logo{font-size:88px;animation:in 1.2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:scale(.7);filter:blur(14px);letter-spacing:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.btn{display:block;width:100%;max-width:340px;text-align:center;padding:14px;border-radius:30px;background:var(--d);font-weight:700}
+.btn.w{background:var(--p);color:var(--k)}
+input[type=text],input[type=search]{width:100%;max-width:520px;background:var(--d);padding:14px 16px;border-radius:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:16px 0}
+.chips button{background:var(--d);padding:8px 16px;border-radius:20px;white-space:nowrap}.chips .on{background:var(--p);color:var(--k)}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;text-align:left}
+.row span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}small{display:block;color:var(--g)}
+.art{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font:700 20px 'Space Grotesk';color:#fff;flex:none}
+.hero{width:100%;text-align:left;border-radius:22px;padding:20px;background:var(--d)}.hero .art{width:100%;height:180px;font-size:64px;margin-bottom:12px}
+.empty{color:var(--g);padding:24px 0;text-align:center}
+.glass{position:fixed;left:12px;right:12px;max-width:500px;margin:auto;background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(128,128,128,.3);border-radius:26px}
+nav{bottom:calc(10px + env(safe-area-inset-bottom));display:flex;padding:6px}
+nav button{flex:1;z-index:1;display:grid;justify-items:center;font-size:11px;padding:6px}
+#ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);background:rgba(128,128,128,.35);border-radius:20px;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+#mini{bottom:calc(84px + env(safe-area-inset-bottom));padding:0 12px;display:flex;align-items:center}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#player{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 16px)}
+#big{width:min(100%,300px,38vh);height:min(75vw,300px,38vh);border-radius:28px;font-size:80px}
+#seek{width:100%;accent-color:var(--p)}
+.ctl{display:flex;justify-content:space-between;align-items:center;width:100%;flex:none}.ctl button{padding:10px;color:var(--l)}
+.ctl .on{background:var(--l);color:var(--k);border-radius:14px}
+.ctl #play{background:var(--p);color:var(--k);border-radius:50%;width:68px;height:68px}
+#extra{width:100%;text-align:center;line-height:2;color:var(--g)}#extra b{display:block;color:var(--p);font-size:20px}
+</style></head><body>
+<div class="full" id="splash"><div class="logo">Z//X</div><h1>ZYROX MUSIC</h1><small>MONOCHROME LIQUID AUDIO</small></div>
+<div class="full" id="auth" hidden><div class="logo" style="font-size:48px">Z//X</div><h2>YOUR SOUND. YOUR SPACE.</h2>
+<input type="text" id="nm" placeholder="Nama kau" maxlength="24">
+<button class="btn w" id="up">Sign Up</button><button class="btn" id="in">Sign In</button>
+<button class="btn" disabled style="opacity:.4">Continue with Google (belum disambung)</button>
+<button class="btn" id="guest">Continue as Guest</button><small>Akaun disimpan dalam telefon ini sahaja.</small></div>
+<main><header><h1 style="font-size:20px">ZYROX MUSIC</h1><button id="prof" aria-label="Profil"></button></header><div id="view"></div></main>
+<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.lrc" multiple hidden>
+<div class="glass" id="mini" hidden><button class="row" id="open"></button><button id="mplay" aria-label="Main atau jeda"></button></div>
+<nav class="glass"><i id="ind"></i></nav>
+<div class="full" id="player" hidden>
+<div class="ctl"><button data-i="down" id="close" aria-label="Tutup"></button><small>Feel every frequency.</small><button data-i="save" id="dl" aria-label="Muat turun"></button></div>
+<div class="art" id="big"></div>
+<div class="row"><span><h2 id="t" style="margin:0"></h2><small id="ar"></small></span><button data-i="heart" id="like" aria-label="Suka"></button></div>
+<input type="range" id="seek" value="0" max="100" aria-label="Kedudukan"><div class="ctl"><small id="cur">0:00</small><small id="dur">0:00</small></div>
+<div class="ctl"><button data-i="shuf" id="shuf" aria-label="Rawak"></button><button data-i="prev" id="prev" aria-label="Sebelum"></button><button id="play" aria-label="Main atau jeda"></button><button data-i="next" id="next" aria-label="Seterusnya"></button><button data-i="rep" id="rep" aria-label="Ulang"></button></div>
+<div class="chips"><button id="bl">Lirik</button><button id="bq">Giliran</button></div><div id="extra"></div></div>
 <audio id="a"></audio>
 <script>
-const $=id=>document.getElementById(id), a=$('a');
-let songs=[], now=null, view='all', shuf=false, rep=false, url, db, lines=[];
-
-try{
-  const r=indexedDB.open('zyrox',1);
-  r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'name'});
-  r.onsuccess=()=>{db=r.result;db.transaction('s').objectStore('s').getAll().onsuccess=e=>{songs=e.target.result;draw()}};
-}catch(e){}
+const $=i=>document.getElementById(i),a=$('a'),all=s=>document.querySelectorAll(s);
+const P={home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',find:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5',lib:'M4 4v16M9 4v16M14 4l6 16',set:'M4 7h16M4 17h16M9 4v6M15 14v6',user:'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-8 15-8 16 0',play:'M7 4l13 8-13 8z',pause:'M8 5v14M16 5v14',next:'M5 5l10 7-10 7zM19 5v14',prev:'M19 5L9 12l10 7zM5 5v14',shuf:'M3 6h4l10 12h4M3 18h4L17 6h4',rep:'M4 11V7h14l-3-3M20 13v4H6l3 3',heart:'M12 20C-5 9 6-1 12 7c6-8 17 2 0 13z',save:'M12 3v12M7 11l5 5 5-5M4 21h16',down:'M5 9l7 7 7-7'};
+const ic=n=>'<svg viewBox="0 0 24 24"><path d="'+P[n]+'"/></svg>';
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let songs=[],now=null,page='home',cat='Track',lib='Downloaded',q='',extra='l',shuf=false,rep=false,url,db,user=get('zx_user',null),opt=get('zx_opt',{auto:true,speed:1,light:false});
+try{const r=indexedDB.open('zyrox',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'name'});
+r.onsuccess=()=>{db=r.result;db.transaction('s').objectStore('s').getAll().onsuccess=e=>{songs=e.target.result;draw()}}}catch(e){}
 const save=s=>{try{db.transaction('s','readwrite').objectStore('s').put(s)}catch(e){}};
-const del=n=>{try{db.transaction('s','readwrite').objectStore('s').delete(n)}catch(e){}};
-const base=n=>n.replace(/\.[^.]+$/,'');
-const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
-
-$('file').onchange=async e=>{
-  const f=[...e.target.files], isL=x=>/\.lrc$/i.test(x.name);
-  for(const x of f.filter(x=>!isL(x))){
-    const name=base(x.name);
-    if(!songs.some(s=>s.name===name)){const s={name,blob:x,fav:false,lrc:''};songs.push(s);save(s)}
-  }
-  for(const x of f.filter(isL)){
-    const s=songs.find(s=>s.name===base(x.name));
-    if(s){s.lrc=await x.text();save(s);if(s===now)parse()}
-  }
-  e.target.value='';draw();
-};
-
-function shown(){
-  const q=$('q').value.toLowerCase();
-  return songs.filter(s=>s.name.toLowerCase().includes(q)&&(view!=='fav'||s.fav));
-}
+const info=s=>{const p=s.name.split(' - ');return p[1]?[p.slice(1).join(' - '),p[0]]:[s.name,'Artis tidak diketahui']};
+const shade=s=>{const n=[...s.name].reduce((x,c)=>x+c.charCodeAt(0),0);return 'linear-gradient('+n%360+'deg,hsl(0 0% '+(15+n%35)+'%),#000)'};
+const art=s=>'<i class="art" style="background:'+shade(s)+'">'+esc(info(s)[0][0]||'Z')+'</i>';
+const txt=s=>'<span>'+esc(info(s)[0])+'<small>'+esc(info(s)[1])+'</small></span>';
+const rows=l=>l.length?l.map(s=>'<button class="row" data-s="'+songs.indexOf(s)+'">'+art(s)+txt(s)+(s.fav?ic('heart'):'')+'</button>').join(''):'<p class="empty">Belum ada lagu di sini.</p>';
+const chips=(l,c,k)=>'<div class="chips">'+l.map(x=>'<button data-'+k+'="'+x+'" class="'+(x===c?'on':'')+'">'+x+'</button>').join('')+'</div>';
+const add='<label class="btn w" for="file">Tambah lagu</label>';
+const most=()=>songs.filter(s=>s.n).sort((x,y)=>y.n-x.n);
+const recent=()=>songs.filter(s=>s.at).sort((x,y)=>y.at-x.at);
+function home(){
+ let h=chips(['Track','Playlist','Bar','Popular','Trends'],cat,'c');
+ if(!songs.length)return h+'<p class="empty">Ruang muzik kau masih kosong.</p>'+add;
+ if(cat==='Track'){const f=recent()[0]||songs[0];h+='<button class="hero" data-s="'+songs.indexOf(f)+'">'+art(f)+txt(f)+'</button><h2>Disyorkan</h2>'+rows(songs.filter(s=>!s.n).slice(0,4))+'<h2>Semua lagu</h2>'+rows(songs)+add}
+ else if(cat==='Playlist'){const g={};songs.forEach(s=>(g[info(s)[1]]??=[]).push(s));for(const k in g)h+='<h2>'+esc(k)+'</h2>'+rows(g[k])}
+ else if(cat==='Bar'){const m=most().slice(0,6);h+=m.length?m.map(s=>'<p>'+esc(info(s)[0])+' ('+s.n+')</p><div style="height:10px;border-radius:9px;background:var(--l);margin:6px 0 14px;width:'+s.n/m[0].n*100+'%"></div>').join(''):'<p class="empty">Main lagu dulu untuk lihat carta.</p>'}
+ else h+=rows(cat==='Popular'?most():recent().filter(s=>Date.now()-s.at<6048e5).sort((x,y)=>y.n-x.n));
+ return h}
+const results=()=>rows(songs.filter(s=>s.name.toLowerCase().includes(q.toLowerCase())));
 function draw(){
-  $('list').hidden=view==='lyr';$('lyr').hidden=view!=='lyr';
-  const l=$('list');l.innerHTML='';
-  const items=shown();
-  if(!items.length)l.innerHTML='<p class="empty">'+(view==='fav'?'Tekan ☆ untuk simpan lagu kegemaran.':'Tekan “Tambah lagu” untuk pilih fail audio.')+'</p>';
-  for(const s of items){
-    const li=document.createElement('li');if(s===now)li.className='now';
-    li.innerHTML='<button class="t"></button><small>'+(s.fav?'★':'☆')+'</small><small>×</small>';
-    const [t]=li.children,[,star,x]=li.children;
-    t.textContent=s.name;t.onclick=()=>load(s);
-    star.onclick=()=>{s.fav=!s.fav;save(s);draw()};
-    x.onclick=()=>{if(x.textContent==='×'){x.textContent='Buang?';return}
-      songs=songs.filter(y=>y!==s);del(s.name);
-      if(s===now){a.pause();a.removeAttribute('src');now=null;lines=[];$('title').textContent='Tiada lagu dimainkan';lyrics()}
-      draw()};
-    l.append(li);
-  }
-}
-function load(s){
-  now=s;if(url)URL.revokeObjectURL(url);
-  url=URL.createObjectURL(s.blob);a.src=url;a.play();
-  $('title').textContent=s.name;parse();draw();
-  if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Zyrox'});
-}
-function parse(){
-  lines=(now.lrc||'').split('\n').map(r=>{const m=r.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);return m&&{t:+m[1]*60+ +m[2],x:m[3]}}).filter(Boolean);
-  lyrics();
-}
-let last=-2;
-function lyrics(force=true){
-  let i=-1;lines.forEach((l,n)=>{if(l.t<=a.currentTime)i=n});
-  if(!force&&i===last)return;last=i;
-  const el=$('lyr');el.innerHTML='';
-  if(!lines.length){el.textContent='Tambah fail .lrc yang sama nama dengan lagu.';return}
-  lines.slice(Math.max(0,i-3),i+6).forEach(l=>{
-    const d=document.createElement(l===lines[i]?'b':'span');d.textContent=l.x||'♪';el.append(d,'\n');
-  });
-}
-function step(n){
-  const q=shown().length?shown():songs;if(!q.length)return;
-  let i=q.indexOf(now);
-  if(shuf&&q.length>1){let j;do j=Math.floor(Math.random()*q.length);while(j===i);i=j}
-  else i=(i+n+q.length)%q.length;
-  load(q[i]);
-}
-$('play').onclick=()=>{if(!now)return step(1);a.paused?a.play():a.pause()};
-$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
-$('shuf').onclick=e=>{shuf=!shuf;e.target.classList.toggle('on',shuf)};
-$('rep').onclick=e=>{rep=!rep;a.loop=rep;e.target.classList.toggle('on',rep)};
-a.onplay=()=>$('play').textContent='Jeda';
-a.onpause=()=>$('play').textContent='Main';
-a.onended=()=>step(1);
-a.ontimeupdate=()=>{$('cur').textContent=fmt(a.currentTime);$('seek').value=a.currentTime/a.duration*100||0;lyrics(false)};
-a.onloadedmetadata=()=>$('dur').textContent=fmt(a.duration);
+ const v=$('view');document.documentElement.classList.toggle('light',opt.light);
+ if(page==='home')v.innerHTML=home();
+ if(page==='find')v.innerHTML='<h2>Cari</h2><input type="search" id="q" list="sg" placeholder="Tajuk atau artis" value="'+esc(q)+'"><datalist id="sg">'+songs.map(s=>'<option value="'+esc(info(s)[0])+'">').join('')+'</datalist><div id="res">'+results()+'</div>';
+ if(page==='lib')v.innerHTML='<h2>Library</h2>'+chips(['Downloaded','Liked Songs','Recent Songs'],lib,'l')+rows(lib==='Downloaded'?songs:lib==='Liked Songs'?songs.filter(s=>s.fav):recent())+add;
+ if(page==='set')v.innerHTML='<h2>Settings</h2>'+[['prof','Akaun',user?.name||'Guest'],['light','Appearance',opt.light?'Terang':'Gelap'],['auto','Playback: main lagu seterusnya',opt.auto?'Hidup':'Mati'],['speed','Audio: kelajuan',opt.speed+'x'],['','Bahasa','Bahasa Melayu'],['','About ZYROX','Versi 2.0.0']].map(r=>'<button class="row" data-o="'+r[0]+'"><span>'+r[1]+'</span><small>'+esc(r[2])+'</small></button>').join('');
+ if(page==='user')v.innerHTML='<h2>'+esc(user?.name||'Guest')+'</h2><small>'+(user?.guest?'Mod tetamu':'Akaun pada telefon ini')+'</small><p class="row">Jumlah main: '+songs.reduce((x,s)=>x+(s.n||0),0)+'</p><h2>Liked Songs</h2>'+rows(songs.filter(s=>s.fav))+'<button class="btn" data-o="set">App preferences</button><br><button class="btn" data-o="out">Sign out</button>';
+ const i=['home','find','lib','set'].indexOf(page);$('ind').hidden=i<0;$('ind').style.transform='translateX('+i*100+'%)';
+ sync()}
+function sync(){
+ const i=ic(a.paused?'play':'pause');$('play').innerHTML=$('mplay').innerHTML=i;
+ $('mini').hidden=!now;if(!now)return;
+ $('open').innerHTML=art(now)+txt(now);$('big').style.background=shade(now);$('big').textContent=info(now)[0][0];
+ $('t').textContent=info(now)[0];$('ar').textContent=info(now)[1];
+ $('like').querySelector('path').style.fill=now.fav?'currentColor':'none';
+ $('shuf').className=shuf?'on':'';$('rep').className=rep?'on':'';more()}
+function more(){
+ const e=$('extra');
+ if(extra==='q'){e.innerHTML=rows(songs.slice(songs.indexOf(now)+1));return}
+ const L=(now.lrc||'').split('\n').map(r=>r.match(/\[(\d+):([\d.]+)\](.*)/)).filter(Boolean);
+ let k=-1;L.forEach((m,n)=>{if(+m[1]*60+ +m[2]<=a.currentTime)k=n});
+ e.innerHTML=L.length?L.slice(Math.max(0,k-2),k+4).map(m=>m===L[k]?'<b>'+esc(m[3])+'</b>':'<div>'+esc(m[3])+'</div>').join(''):'Tambah fail .lrc yang sama nama dengan lagu.'}
+function load(s){now=s;s.n=(s.n||0)+1;s.at=Date.now();save(s);URL.revokeObjectURL(url);url=URL.createObjectURL(s.blob);a.src=url;a.playbackRate=a.defaultPlaybackRate=opt.speed;a.play();
+ if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:info(s)[0],artist:info(s)[1]});draw()}
+function step(d){if(!songs.length)return;let i=songs.indexOf(now);i=shuf?(i+1+Math.floor(Math.random()*(songs.length-1)))%songs.length:(i+d+songs.length)%songs.length;load(songs[i])}
+const toggle=()=>now&&(a.paused?a.play():a.pause());
+const enter=u=>{user=u;put('zx_user',u);$('auth').hidden=true;draw()};
+$('up').onclick=()=>{const n=$('nm').value.trim();n?enter({name:n}):$('nm').focus()};
+$('in').onclick=()=>{const u=get('zx_acc',null);u?enter(u):($('nm').placeholder='Belum ada akaun. Isi nama, tekan Sign Up')};
+$('guest').onclick=()=>enter({name:'Guest',guest:true});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.s){load(songs[d.s]);return}
+ if(d.p){page=d.p;draw()}if(d.c){cat=d.c;draw()}if(d.l){lib=d.l;draw()}
+ if(d.o){const o=d.o;if(o==='prof')page='user';if(o==='set')page='set';if(o==='light')opt.light=!opt.light;if(o==='auto')opt.auto=!opt.auto;
+  if(o==='speed'){opt.speed={1:1.25,1.25:1.5,1.5:.75,.75:1}[opt.speed];a.playbackRate=a.defaultPlaybackRate=opt.speed}
+  if(o==='out'){if(!user?.guest)put('zx_acc',user);put('zx_user',null);$('auth').hidden=false}
+  put('zx_opt',opt);draw()}});
+$('view').oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('res').innerHTML=results()}};
+$('file').onchange=async e=>{const f=[...e.target.files];
+ for(const x of f.filter(x=>!/\.lrc$/i.test(x.name))){const name=x.name.replace(/\.[^.]+$/,'');if(!songs.some(s=>s.name===name)){const s={name,blob:x,fav:false,lrc:''};songs.push(s);save(s)}}
+ for(const x of f.filter(x=>/\.lrc$/i.test(x.name))){const s=songs.find(s=>s.name===x.name.slice(0,-4));if(s){s.lrc=await x.text();save(s)}}
+ e.target.value='';draw()};
+['home:Home','find:Search','lib:Library','set:Settings'].forEach(x=>{const [p,t]=x.split(':');document.querySelector('nav').insertAdjacentHTML('beforeend','<button data-p="'+p+'">'+ic(p)+t+'</button>')});
+all('[data-i]').forEach(b=>b.innerHTML=ic(b.dataset.i));$('prof').innerHTML=ic('user');$('prof').dataset.p='user';
+$('open').onclick=()=>$('player').hidden=false;$('close').onclick=()=>$('player').hidden=true;
+$('play').onclick=$('mplay').onclick=toggle;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+$('shuf').onclick=()=>{shuf=!shuf;sync()};$('rep').onclick=()=>{rep=!rep;a.loop=rep;sync()};
+$('like').onclick=()=>{now.fav=!now.fav;save(now);draw()};
+$('dl').onclick=()=>{const l=document.createElement('a');l.href=url;l.download=now.name+(now.blob.name?.match(/\.\w+$/)?.[0]||'.mp3');l.click()};
+$('bl').onclick=()=>{extra='l';more()};$('bq').onclick=()=>{extra='q';more()};
+a.onplay=a.onpause=sync;a.onended=()=>opt.auto&&step(1);
+a.ontimeupdate=()=>{const f=t=>isFinite(t)?(t/60|0)+':'+String(t%60|0).padStart(2,'0'):'0:00';$('cur').textContent=f(a.currentTime);$('dur').textContent=f(a.duration);$('seek').value=a.currentTime/a.duration*100||0;if(extra==='l')more()};
 $('seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/100*a.duration};
-if('mediaSession' in navigator){
-  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
-  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
-}
-$('q').oninput=draw;
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));draw();
-});
-draw();lyrics();
-</script>
-</body>
-</html>
+if('mediaSession'in navigator){navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1))}
+draw();setTimeout(()=>{$('splash').hidden=true;$('auth').hidden=!!user},2000);
+</script></body></html>
