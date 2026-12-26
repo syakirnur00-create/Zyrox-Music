@@ -41,6 +41,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .ctl .on{background:var(--l);color:var(--k);border-radius:14px}
 .ctl #play{background:var(--p);color:var(--k);border-radius:50%;width:68px;height:68px}
 #extra{width:100%;text-align:center;line-height:2;color:var(--g)}#extra b{display:block;color:var(--p);font-size:20px}
+.art{background-size:cover!important;background-position:center;filter:grayscale(1)}
+.shelf{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory}.card{flex:0 0 68%;text-align:left;scroll-snap-align:start;overflow:hidden}.card .art{width:100%;height:auto;aspect-ratio:1;border-radius:24px;margin-bottom:8px}
+#player{background:linear-gradient(var(--d),var(--k) 70%)}#big{box-shadow:0 24px 60px rgba(0,0,0,.6)}
 </style></head><body>
 <div class="full" id="splash"><div class="logo">Z//X</div><h1>ZYROX MUSIC</h1><small>MONOCHROME LIQUID AUDIO</small></div>
 <div class="full" id="auth" hidden><div class="logo" style="font-size:48px">Z//X</div><h2>YOUR SOUND. YOUR SPACE.</h2>
@@ -49,11 +52,10 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <button class="btn" disabled style="opacity:.4">Continue with Google (belum disambung)</button>
 <button class="btn" id="guest">Continue as Guest</button><small>Akaun disimpan dalam telefon ini sahaja.</small></div>
 <main><header><h1 style="font-size:20px">ZYROX MUSIC</h1><button id="prof" aria-label="Profil"></button></header><div id="view"></div></main>
-<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.lrc" multiple hidden>
 <div class="glass" id="mini" hidden><button class="row" id="open"></button><button id="mplay" aria-label="Main atau jeda"></button></div>
 <nav class="glass"><i id="ind"></i></nav>
 <div class="full" id="player" hidden>
-<div class="ctl"><button data-i="down" id="close" aria-label="Tutup"></button><small>Feel every frequency.</small><button data-i="save" id="dl" aria-label="Muat turun"></button></div>
+<div class="ctl"><button data-i="down" id="close" aria-label="Tutup"></button><small>Feel every frequency.</small><span style="width:44px"></span></div>
 <div class="art" id="big"></div>
 <div class="row"><span><h2 id="t" style="margin:0"></h2><small id="ar"></small></span><button data-i="heart" id="like" aria-label="Suka"></button></div>
 <input type="range" id="seek" value="0" max="100" aria-label="Kedudukan"><div class="ctl"><small id="cur">0:00</small><small id="dur">0:00</small></div>
@@ -66,53 +68,61 @@ const P={home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',find:'M11 4a7 7 0 100 14 7 7 0 000
 const ic=n=>'<svg viewBox="0 0 24 24"><path d="'+P[n]+'"/></svg>';
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-let songs=[],now=null,page='home',cat='Track',lib='Downloaded',q='',extra='l',shuf=false,rep=false,url,db,user=get('zx_user',null),opt=get('zx_opt',{auto:true,speed:1,light:false});
-try{const r=indexedDB.open('zyrox',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'name'});
-r.onsuccess=()=>{db=r.result;db.transaction('s').objectStore('s').getAll().onsuccess=e=>{songs=e.target.result;draw()}}}catch(e){}
-const save=s=>{try{db.transaction('s','readwrite').objectStore('s').put(s)}catch(e){}};
-const info=s=>{const p=s.name.split(' - ');return p[1]?[p.slice(1).join(' - '),p[0]]:[s.name,'Artis tidak diketahui']};
-const shade=s=>{const n=[...s.name].reduce((x,c)=>x+c.charCodeAt(0),0);return 'linear-gradient('+n%360+'deg,hsl(0 0% '+(15+n%35)+'%),#000)'};
-const art=s=>'<i class="art" style="background:'+shade(s)+'">'+esc(info(s)[0][0]||'Z')+'</i>';
+let songs=[],now=null,page='home',cat='Track',lib='Liked Songs',q='',extra='l',shuf=false,rep=false,url,db,user=get('zx_user',null),opt=get('zx_opt',{auto:true,speed:1,light:false});
+const API='https://api.audius.co/v1',KEY='';
+const Q='app_name=ZyroxMusic'+(KEY?'&api_key='+KEY:'');
+let feed=[],found=[],status='Memuatkan lagu...';
+songs=get('zx_songs',[]);
+const save=()=>put('zx_songs',songs.filter(s=>s.fav||s.at));
+function add1(t){let s=songs.find(x=>x.id===t.id);if(!s){s={id:t.id,name:t.user.name+' - '+t.title,a:t.user.name,t:t.title,img:t.artwork?.['480x480']||''};songs.push(s)}return s}
+async function api(path){const r=await fetch(API+path+(path.includes('?')?'&':'?')+Q);if(!r.ok)throw r.status;return (await r.json()).data.filter(t=>t.is_streamable!==false).map(add1)}
+async function boot(){try{feed=await api('/tracks/trending?time=week');status=''}catch(e){status='Lagu tak dapat dimuatkan ('+e+'). Semak internet atau API key.'}draw()}
+const info=s=>[s.t,s.a];
+const shade=s=>s.img?'url("'+encodeURI(s.img)+'")':'linear-gradient(#555,#000)';
+const art=s=>'<i class="art" style="background:'+esc(shade(s))+'"></i>';
 const txt=s=>'<span>'+esc(info(s)[0])+'<small>'+esc(info(s)[1])+'</small></span>';
 const rows=l=>l.length?l.map(s=>'<button class="row" data-s="'+songs.indexOf(s)+'">'+art(s)+txt(s)+(s.fav?ic('heart'):'')+'</button>').join(''):'<p class="empty">Belum ada lagu di sini.</p>';
 const chips=(l,c,k)=>'<div class="chips">'+l.map(x=>'<button data-'+k+'="'+x+'" class="'+(x===c?'on':'')+'">'+x+'</button>').join('')+'</div>';
-const add='<label class="btn w" for="file">Tambah lagu</label>';
 const most=()=>songs.filter(s=>s.n).sort((x,y)=>y.n-x.n);
 const recent=()=>songs.filter(s=>s.at).sort((x,y)=>y.at-x.at);
 function home(){
  let h=chips(['Track','Playlist','Bar','Popular','Trends'],cat,'c');
- if(!songs.length)return h+'<p class="empty">Ruang muzik kau masih kosong.</p>'+add;
- if(cat==='Track'){const f=recent()[0]||songs[0];h+='<button class="hero" data-s="'+songs.indexOf(f)+'">'+art(f)+txt(f)+'</button><h2>Disyorkan</h2>'+rows(songs.filter(s=>!s.n).slice(0,4))+'<h2>Semua lagu</h2>'+rows(songs)+add}
- else if(cat==='Playlist'){const g={};songs.forEach(s=>(g[info(s)[1]]??=[]).push(s));for(const k in g)h+='<h2>'+esc(k)+'</h2>'+rows(g[k])}
- else if(cat==='Bar'){const m=most().slice(0,6);h+=m.length?m.map(s=>'<p>'+esc(info(s)[0])+' ('+s.n+')</p><div style="height:10px;border-radius:9px;background:var(--l);margin:6px 0 14px;width:'+s.n/m[0].n*100+'%"></div>').join(''):'<p class="empty">Main lagu dulu untuk lihat carta.</p>'}
- else h+=rows(cat==='Popular'?most():recent().filter(s=>Date.now()-s.at<6048e5).sort((x,y)=>y.n-x.n));
+ if(!feed.length)return h+'<p class="empty">'+status+'</p>';
+ const card=s=>'<button class="card" data-s="'+songs.indexOf(s)+'">'+art(s)+txt(s)+'</button>';
+ if(cat==='Track')h+='<h2>Pilihan minggu ni</h2><div class="shelf">'+feed.slice(0,6).map(card).join('')+'</div><h2>Semua lagu</h2>'+rows(feed.slice(6,40));
+ else if(cat==='Playlist')h+='<h2>Lagu yang kau suka</h2>'+rows(songs.filter(s=>s.fav));
+ else if(cat==='Bar'){const m=most().slice(0,6);h+=m.length?m.map(s=>'<p>'+esc(s.t)+' ('+s.n+')</p><div style="height:10px;border-radius:9px;background:var(--l);margin:6px 0 14px;width:'+s.n/m[0].n*100+'%"></div>').join(''):'<p class="empty">Main lagu dulu untuk lihat carta.</p>'}
+ else h+=rows(cat==='Popular'?most():feed.slice(0,20));
  return h}
-const results=()=>rows(songs.filter(s=>s.name.toLowerCase().includes(q.toLowerCase())));
+const results=()=>q?rows(found):'<p class="empty">Taip tajuk atau nama artis.</p>';
+let timer;
+function search(){clearTimeout(timer);timer=setTimeout(async()=>{const x=q;if(!x)found=[];else try{const r=await api('/tracks/search?query='+encodeURIComponent(x));if(x!==q)return;found=r}catch(e){found=[]}if($('res'))$('res').innerHTML=results()},400)}
 function draw(){
  const v=$('view');document.documentElement.classList.toggle('light',opt.light);
  if(page==='home')v.innerHTML=home();
- if(page==='find')v.innerHTML='<h2>Cari</h2><input type="search" id="q" list="sg" placeholder="Tajuk atau artis" value="'+esc(q)+'"><datalist id="sg">'+songs.map(s=>'<option value="'+esc(info(s)[0])+'">').join('')+'</datalist><div id="res">'+results()+'</div>';
- if(page==='lib')v.innerHTML='<h2>Library</h2>'+chips(['Downloaded','Liked Songs','Recent Songs'],lib,'l')+rows(lib==='Downloaded'?songs:lib==='Liked Songs'?songs.filter(s=>s.fav):recent())+add;
- if(page==='set')v.innerHTML='<h2>Settings</h2>'+[['prof','Akaun',user?.name||'Guest'],['light','Appearance',opt.light?'Terang':'Gelap'],['auto','Playback: main lagu seterusnya',opt.auto?'Hidup':'Mati'],['speed','Audio: kelajuan',opt.speed+'x'],['','Bahasa','Bahasa Melayu'],['','About ZYROX','Versi 2.0.0']].map(r=>'<button class="row" data-o="'+r[0]+'"><span>'+r[1]+'</span><small>'+esc(r[2])+'</small></button>').join('');
+ if(page==='find')v.innerHTML='<h2>Cari</h2><input type="search" id="q" placeholder="Tajuk atau artis" value="'+esc(q)+'"><div id="res">'+results()+'</div>';
+ if(page==='lib')v.innerHTML='<h2>Library</h2>'+chips(['Liked Songs','Recent Songs'],lib,'l')+rows(lib==='Liked Songs'?songs.filter(s=>s.fav):recent());
+ if(page==='set')v.innerHTML='<h2>Settings</h2>'+[['prof','Akaun',user?.name||'Guest'],['light','Appearance',opt.light?'Terang':'Gelap'],['auto','Playback: main lagu seterusnya',opt.auto?'Hidup':'Mati'],['speed','Audio: kelajuan',opt.speed+'x'],['','Bahasa','Bahasa Melayu'],['','About ZYROX','Versi 3.0.0 · Muzik: Audius']].map(r=>'<button class="row" data-o="'+r[0]+'"><span>'+r[1]+'</span><small>'+esc(r[2])+'</small></button>').join('');
  if(page==='user')v.innerHTML='<h2>'+esc(user?.name||'Guest')+'</h2><small>'+(user?.guest?'Mod tetamu':'Akaun pada telefon ini')+'</small><p class="row">Jumlah main: '+songs.reduce((x,s)=>x+(s.n||0),0)+'</p><h2>Liked Songs</h2>'+rows(songs.filter(s=>s.fav))+'<button class="btn" data-o="set">App preferences</button><br><button class="btn" data-o="out">Sign out</button>';
  const i=['home','find','lib','set'].indexOf(page);$('ind').hidden=i<0;$('ind').style.transform='translateX('+i*100+'%)';
  sync()}
 function sync(){
  const i=ic(a.paused?'play':'pause');$('play').innerHTML=$('mplay').innerHTML=i;
  $('mini').hidden=!now;if(!now)return;
- $('open').innerHTML=art(now)+txt(now);$('big').style.background=shade(now);$('big').textContent=info(now)[0][0];
+ $('open').innerHTML=art(now)+txt(now);$('big').style.background=shade(now);
  $('t').textContent=info(now)[0];$('ar').textContent=info(now)[1];
  $('like').querySelector('path').style.fill=now.fav?'currentColor':'none';
  $('shuf').className=shuf?'on':'';$('rep').className=rep?'on':'';more()}
 function more(){
  const e=$('extra');
- if(extra==='q'){e.innerHTML=rows(songs.slice(songs.indexOf(now)+1));return}
+ if(extra==='q'){e.innerHTML=rows(feed.slice(feed.indexOf(now)+1,feed.indexOf(now)+9));return}
  const L=(now.lrc||'').split('\n').map(r=>r.match(/\[(\d+):([\d.]+)\](.*)/)).filter(Boolean);
  let k=-1;L.forEach((m,n)=>{if(+m[1]*60+ +m[2]<=a.currentTime)k=n});
- e.innerHTML=L.length?L.slice(Math.max(0,k-2),k+4).map(m=>m===L[k]?'<b>'+esc(m[3])+'</b>':'<div>'+esc(m[3])+'</div>').join(''):'Tambah fail .lrc yang sama nama dengan lagu.'}
-function load(s){now=s;s.n=(s.n||0)+1;s.at=Date.now();save(s);URL.revokeObjectURL(url);url=URL.createObjectURL(s.blob);a.src=url;a.playbackRate=a.defaultPlaybackRate=opt.speed;a.play();
- if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:info(s)[0],artist:info(s)[1]});draw()}
-function step(d){if(!songs.length)return;let i=songs.indexOf(now);i=shuf?(i+1+Math.floor(Math.random()*(songs.length-1)))%songs.length:(i+d+songs.length)%songs.length;load(songs[i])}
+ e.innerHTML=L.length?L.slice(Math.max(0,k-2),k+4).map(m=>m===L[k]?'<b>'+esc(m[3])+'</b>':'<div>'+esc(m[3])+'</div>').join(''):'Lirik segerak tiada untuk lagu ini.'}
+function load(s){now=s;s.n=(s.n||0)+1;s.at=Date.now();save();a.src=API+'/tracks/'+s.id+'/stream?'+Q;a.playbackRate=a.defaultPlaybackRate=opt.speed;a.play().catch(()=>{});
+ if(s.lrc===undefined)fetch('https://lrclib.net/api/get?track_name='+encodeURIComponent(s.t)+'&artist_name='+encodeURIComponent(s.a)).then(r=>r.ok?r.json():{}).then(j=>{s.lrc=j.syncedLyrics||'';save();if(now===s)more()}).catch(()=>{});
+ if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,artwork:s.img?[{src:s.img}]:[]});draw()}
+function step(d){const l=feed.includes(now)?feed:found.includes(now)?found:songs;if(!l.length)return;let i=l.indexOf(now);i=shuf?(i+1+Math.floor(Math.random()*(l.length-1)))%l.length:(i+d+l.length)%l.length;load(l[i])}
 const toggle=()=>now&&(a.paused?a.play():a.pause());
 const enter=u=>{user=u;put('zx_user',u);$('auth').hidden=true;draw()};
 $('up').onclick=()=>{const n=$('nm').value.trim();n?enter({name:n}):$('nm').focus()};
@@ -125,22 +135,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(o==='speed'){opt.speed={1:1.25,1.25:1.5,1.5:.75,.75:1}[opt.speed];a.playbackRate=a.defaultPlaybackRate=opt.speed}
   if(o==='out'){if(!user?.guest)put('zx_acc',user);put('zx_user',null);$('auth').hidden=false}
   put('zx_opt',opt);draw()}});
-$('view').oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('res').innerHTML=results()}};
-$('file').onchange=async e=>{const f=[...e.target.files];
- for(const x of f.filter(x=>!/\.lrc$/i.test(x.name))){const name=x.name.replace(/\.[^.]+$/,'');if(!songs.some(s=>s.name===name)){const s={name,blob:x,fav:false,lrc:''};songs.push(s);save(s)}}
- for(const x of f.filter(x=>/\.lrc$/i.test(x.name))){const s=songs.find(s=>s.name===x.name.slice(0,-4));if(s){s.lrc=await x.text();save(s)}}
- e.target.value='';draw()};
+$('view').oninput=e=>{if(e.target.id==='q'){q=e.target.value;search()}};
 ['home:Home','find:Search','lib:Library','set:Settings'].forEach(x=>{const [p,t]=x.split(':');document.querySelector('nav').insertAdjacentHTML('beforeend','<button data-p="'+p+'">'+ic(p)+t+'</button>')});
 all('[data-i]').forEach(b=>b.innerHTML=ic(b.dataset.i));$('prof').innerHTML=ic('user');$('prof').dataset.p='user';
 $('open').onclick=()=>$('player').hidden=false;$('close').onclick=()=>$('player').hidden=true;
 $('play').onclick=$('mplay').onclick=toggle;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('shuf').onclick=()=>{shuf=!shuf;sync()};$('rep').onclick=()=>{rep=!rep;a.loop=rep;sync()};
-$('like').onclick=()=>{now.fav=!now.fav;save(now);draw()};
-$('dl').onclick=()=>{const l=document.createElement('a');l.href=url;l.download=now.name+(now.blob.name?.match(/\.\w+$/)?.[0]||'.mp3');l.click()};
+$('like').onclick=()=>{now.fav=!now.fav;save();draw()};
 $('bl').onclick=()=>{extra='l';more()};$('bq').onclick=()=>{extra='q';more()};
 a.onplay=a.onpause=sync;a.onended=()=>opt.auto&&step(1);
 a.ontimeupdate=()=>{const f=t=>isFinite(t)?(t/60|0)+':'+String(t%60|0).padStart(2,'0'):'0:00';$('cur').textContent=f(a.currentTime);$('dur').textContent=f(a.duration);$('seek').value=a.currentTime/a.duration*100||0;if(extra==='l')more()};
 $('seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/100*a.duration};
 if('mediaSession'in navigator){navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1))}
-draw();setTimeout(()=>{$('splash').hidden=true;$('auth').hidden=!!user},2000);
+draw();boot();setTimeout(()=>{$('splash').hidden=true;$('auth').hidden=!!user},2000);
 </script></body></html>
