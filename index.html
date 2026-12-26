@@ -65,7 +65,7 @@ main .row:active,.card:active{transform:scale(.97)}
 <div class="ctl"><button data-i="shuf" id="shuf" aria-label="Rawak"></button><button data-i="prev" id="prev" aria-label="Sebelum"></button><button id="play" aria-label="Main atau jeda"></button><button data-i="next" id="next" aria-label="Seterusnya"></button><button data-i="rep" id="rep" aria-label="Ulang"></button></div>
 <div class="chips"><button id="bl">Lirik</button><button id="bq">Giliran</button></div><div id="extra"></div></div>
 <audio id="a"></audio>
-<div id="ytbox" hidden style="position:fixed;z-index:10;right:12px;bottom:170px;width:200px;height:200px"><div id="yt"></div></div>
+<div id="ytbox" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"><div id="yt"></div></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const $=i=>document.getElementById(i),a=$('a'),all=s=>document.querySelectorAll(s);
@@ -125,7 +125,7 @@ function more(){
  const L=(now.lrc||'').split('\n').map(r=>r.match(/\[(\d+):([\d.]+)\](.*)/)).filter(Boolean);
  let k=-1;L.forEach((m,n)=>{if(+m[1]*60+ +m[2]<=a.currentTime)k=n});
  e.innerHTML=L.length?L.slice(Math.max(0,k-2),k+4).map(m=>m===L[k]?'<b>'+esc(m[3])+'</b>':'<div>'+esc(m[3])+'</div>').join(''):'Lirik segerak tiada untuk lagu ini.'}
-function load(s){now=s;s.n=(s.n||0)+1;s.at=Date.now();save();$('ytbox').hidden=!s.yt;if(s.yt){a.pause();if(yt?.loadVideoById)yt.loadVideoById(s.id);else if(window.YT?.Player)yt=new YT.Player('yt',{width:200,height:200,videoId:s.id,playerVars:{autoplay:1,playsinline:1},events:{onStateChange:e=>{if(e.data===0&&opt.auto)step(1);sync()}}})}else{yt?.stopVideo?.();a.src=API+'/tracks/'+s.id+'/stream?'+Q;a.playbackRate=a.defaultPlaybackRate=opt.speed;a.play().catch(()=>{})}
+function load(s){now=s;s.n=(s.n||0)+1;s.at=Date.now();save();if(s.yt){a.pause();if(yt?.loadVideoById)yt.loadVideoById(s.id);else if(window.YT?.Player)yt=new YT.Player('yt',{width:1,height:1,videoId:s.id,playerVars:{autoplay:1,playsinline:1},events:{onStateChange:e=>{if(e.data===0&&opt.auto)step(1);sync()}}})}else{yt?.stopVideo?.();a.src=API+'/tracks/'+s.id+'/stream?'+Q;a.playbackRate=a.defaultPlaybackRate=opt.speed;a.play().catch(()=>{})}
  if(s.lrc===undefined)fetch('https://lrclib.net/api/get?track_name='+encodeURIComponent(s.t)+'&artist_name='+encodeURIComponent(s.a)).then(r=>r.ok?r.json():{}).then(j=>{s.lrc=j.syncedLyrics||'';save();if(now===s)more()}).catch(()=>{});
  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.t,artist:s.a,artwork:s.img?[{src:s.img}]:[]});draw()}
 function step(d){const l=feed.includes(now)?feed:found.includes(now)?found:songs;if(!l.length)return;let i=l.indexOf(now);i=shuf?(i+1+Math.floor(Math.random()*(l.length-1)))%l.length:(i+d+l.length)%l.length;load(l[i])}
