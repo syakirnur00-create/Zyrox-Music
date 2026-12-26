@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Zyrox Music</title>
+<style>
+:root{--k:#000;--p:#fff;--g:#8a8a8a;--d:#1c1c1c;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--k);color:var(--p);font-family:-apple-system,sans-serif;padding:env(safe-area-inset-top) 18px 210px;max-width:560px;margin:auto}
+h1{font-size:44px;letter-spacing:-2px;margin:22px 0 14px}
+button,input,label.add{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input[type=search]{width:100%;background:var(--d);padding:12px 16px;border-radius:12px;font-size:16px}
+.add{display:block;text-align:center;background:var(--p);color:var(--k)!important;padding:13px;border-radius:30px;font-weight:700;margin:12px 0}
+nav{display:flex;gap:8px;margin-bottom:8px}
+nav button{padding:7px 16px;border-radius:20px;background:var(--d)}
+nav button.on{background:var(--g);color:var(--k)}
+li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--d);list-style:none}
+li .t{flex:1;text-align:left;padding:15px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+li.now .t{font-weight:800}
+li small{font-size:22px;color:var(--g);padding:8px}
+.empty{color:var(--g);padding:30px 0;text-align:center}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--d);padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+#seek{width:100%;accent-color:#fff;margin:10px 0 2px}
+.time{display:flex;justify-content:space-between;font-size:12px;color:var(--g)}
+.ctl{display:flex;justify-content:space-between;align-items:center}
+.ctl button{padding:8px 10px;color:var(--g)}
+.ctl button.on{color:var(--p);text-decoration:underline}
+.ctl #play{background:var(--p);color:var(--k);border-radius:40px;width:84px;height:44px;font-weight:700}
+#lyr{white-space:pre-wrap;line-height:2;color:var(--g);text-align:center}
+#lyr b{color:var(--p);font-size:20px}
+</style>
+</head>
+<body>
+<h1>Zyrox</h1>
+<input type="search" id="q" placeholder="Cari lagu">
+<label class="add">Tambah lagu<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.lrc" multiple hidden></label>
+<nav><button data-v="all" class="on">Semua</button><button data-v="fav">Kegemaran</button><button data-v="lyr">Lirik</button></nav>
+<ul id="list"></ul>
+<div id="lyr" hidden></div>
+<footer>
+  <div id="title">Tiada lagu dimainkan</div>
+  <input type="range" id="seek" value="0" max="100" aria-label="Kedudukan lagu">
+  <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="ctl">
+    <button id="shuf">Rawak</button><button id="prev">Undur</button>
+    <button id="play">Main</button>
+    <button id="next">Depan</button><button id="rep">Ulang</button>
+  </div>
+</footer>
+<audio id="a"></audio>
+<script>
+const $=id=>document.getElementById(id), a=$('a');
+let songs=[], now=null, view='all', shuf=false, rep=false, url, db, lines=[];
+
+try{
+  const r=indexedDB.open('zyrox',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'name'});
+  r.onsuccess=()=>{db=r.result;db.transaction('s').objectStore('s').getAll().onsuccess=e=>{songs=e.target.result;draw()}};
+}catch(e){}
+const save=s=>{try{db.transaction('s','readwrite').objectStore('s').put(s)}catch(e){}};
+const del=n=>{try{db.transaction('s','readwrite').objectStore('s').delete(n)}catch(e){}};
+const base=n=>n.replace(/\.[^.]+$/,'');
+const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+
+$('file').onchange=async e=>{
+  const f=[...e.target.files], isL=x=>/\.lrc$/i.test(x.name);
+  for(const x of f.filter(x=>!isL(x))){
+    const name=base(x.name);
+    if(!songs.some(s=>s.name===name)){const s={name,blob:x,fav:false,lrc:''};songs.push(s);save(s)}
+  }
+  for(const x of f.filter(isL)){
+    const s=songs.find(s=>s.name===base(x.name));
+    if(s){s.lrc=await x.text();save(s);if(s===now)parse()}
+  }
+  e.target.value='';draw();
+};
+
+function shown(){
+  const q=$('q').value.toLowerCase();
+  return songs.filter(s=>s.name.toLowerCase().includes(q)&&(view!=='fav'||s.fav));
+}
+function draw(){
+  $('list').hidden=view==='lyr';$('lyr').hidden=view!=='lyr';
+  const l=$('list');l.innerHTML='';
+  const items=shown();
+  if(!items.length)l.innerHTML='<p class="empty">'+(view==='fav'?'Tekan ☆ untuk simpan lagu kegemaran.':'Tekan “Tambah lagu” untuk pilih fail audio.')+'</p>';
+  for(const s of items){
+    const li=document.createElement('li');if(s===now)li.className='now';
+    li.innerHTML='<button class="t"></button><small>'+(s.fav?'★':'☆')+'</small><small>×</small>';
+    const [t]=li.children,[,star,x]=li.children;
+    t.textContent=s.name;t.onclick=()=>load(s);
+    star.onclick=()=>{s.fav=!s.fav;save(s);draw()};
+    x.onclick=()=>{if(x.textContent==='×'){x.textContent='Buang?';return}
+      songs=songs.filter(y=>y!==s);del(s.name);
+      if(s===now){a.pause();a.removeAttribute('src');now=null;lines=[];$('title').textContent='Tiada lagu dimainkan';lyrics()}
+      draw()};
+    l.append(li);
+  }
+}
+function load(s){
+  now=s;if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(s.blob);a.src=url;a.play();
+  $('title').textContent=s.name;parse();draw();
+  if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Zyrox'});
+}
+function parse(){
+  lines=(now.lrc||'').split('\n').map(r=>{const m=r.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);return m&&{t:+m[1]*60+ +m[2],x:m[3]}}).filter(Boolean);
+  lyrics();
+}
+let last=-2;
+function lyrics(force=true){
+  let i=-1;lines.forEach((l,n)=>{if(l.t<=a.currentTime)i=n});
+  if(!force&&i===last)return;last=i;
+  const el=$('lyr');el.innerHTML='';
+  if(!lines.length){el.textContent='Tambah fail .lrc yang sama nama dengan lagu.';return}
+  lines.slice(Math.max(0,i-3),i+6).forEach(l=>{
+    const d=document.createElement(l===lines[i]?'b':'span');d.textContent=l.x||'♪';el.append(d,'\n');
+  });
+}
+function step(n){
+  const q=shown().length?shown():songs;if(!q.length)return;
+  let i=q.indexOf(now);
+  if(shuf&&q.length>1){let j;do j=Math.floor(Math.random()*q.length);while(j===i);i=j}
+  else i=(i+n+q.length)%q.length;
+  load(q[i]);
+}
+$('play').onclick=()=>{if(!now)return step(1);a.paused?a.play():a.pause()};
+$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+$('shuf').onclick=e=>{shuf=!shuf;e.target.classList.toggle('on',shuf)};
+$('rep').onclick=e=>{rep=!rep;a.loop=rep;e.target.classList.toggle('on',rep)};
+a.onplay=()=>$('play').textContent='Jeda';
+a.onpause=()=>$('play').textContent='Main';
+a.onended=()=>step(1);
+a.ontimeupdate=()=>{$('cur').textContent=fmt(a.currentTime);$('seek').value=a.currentTime/a.duration*100||0;lyrics(false)};
+a.onloadedmetadata=()=>$('dur').textContent=fmt(a.duration);
+$('seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/100*a.duration};
+if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
+}
+$('q').oninput=draw;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));draw();
+});
+draw();lyrics();
+</script>
+</body>
+</html>
