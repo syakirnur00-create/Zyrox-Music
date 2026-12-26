@@ -41,9 +41,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .ctl .on{background:var(--l);color:var(--k);border-radius:14px}
 .ctl #play{background:var(--p);color:var(--k);border-radius:50%;width:68px;height:68px}
 #extra{width:100%;text-align:center;line-height:2;color:var(--g)}#extra b{display:block;color:var(--p);font-size:20px}
-.art{background-size:cover!important;background-position:center;filter:grayscale(1)}
+.art{background-size:cover!important;background-position:center;}
 .shelf{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory}.card{flex:0 0 68%;text-align:left;scroll-snap-align:start;overflow:hidden}.card .art{width:100%;height:auto;aspect-ratio:1;border-radius:24px;margin-bottom:8px}
 #player{background:linear-gradient(var(--d),var(--k) 70%)}#big{box-shadow:0 24px 60px rgba(0,0,0,.6)}
+body{background:radial-gradient(circle at 15% 10%,rgba(150,150,150,.28),transparent 45%),radial-gradient(circle at 90% 55%,rgba(150,150,150,.2),transparent 45%),var(--k) fixed;min-height:100vh}
+main .row,#extra .row,.card{padding:10px;margin-bottom:10px;border-radius:22px;border:1px solid rgba(160,160,160,.25);background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(128,128,128,.06) 55%,rgba(255,255,255,.1));box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);transition:transform .15s}
+main .row:active,.card:active{transform:scale(.97)}
 </style></head><body>
 <div class="full" id="splash"><div class="logo">Z//X</div><h1>ZYROX MUSIC</h1><small>MONOCHROME LIQUID AUDIO</small></div>
 <div class="full" id="auth" hidden><div class="logo" style="font-size:48px">Z//X</div><h2>YOUR SOUND. YOUR SPACE.</h2>
